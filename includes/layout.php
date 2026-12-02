@@ -108,9 +108,7 @@ function kiosk_top(bool $showType = true, bool $beranda = false): void
     <?php if ($showType && $c['jenis']): ?>
       <a class="chip" href="<?= e(url('pesan.php')) ?>" title="Ubah jenis pesanan"><?= icon($c['jenis'] === 'dine-in' ? 'utensils' : 'shopping-bag') ?><?= e(ORDER_TYPES[$c['jenis']]) ?></a>
     <?php endif; ?>
-    <?php if ($beranda): ?>
-      <a class="btn btn-sm" href="<?= e(url('beranda.php')) ?>"><?= icon('arrow-left') ?><span class="hide-sm">Beranda</span></a>
-    <?php else: ?>
+    <?php if (!$beranda): /* di halaman awal (pesan.php) tidak ada tombol mulai ulang */ ?>
       <a class="btn btn-sm" href="<?= e(url('reset.php')) ?>" <?= $sum['count'] ? 'data-confirm="Keranjang akan dikosongkan dan pemesanan dimulai dari awal. Lanjutkan?" data-title="Mulai ulang?"' : '' ?>><?= icon('refresh-cw') ?><span class="hide-sm">Mulai Ulang</span></a>
     <?php endif; ?>
   </div>
@@ -156,8 +154,6 @@ function admin_top(string $page, string $title, string $iconName, string $action
         </a>
       <?php endforeach; ?>
       <a href="<?= e(url('pesan.php')) ?>" target="_blank" rel="noopener"><?= icon('store') ?>Layar Customer</a>
-      <a href="<?= e(url('beranda.php')) ?>" target="_blank" rel="noopener"><?= icon('sparkles') ?>Halaman Beranda</a>
-      <a href="<?= e(url('papan-menu.php')) ?>" target="_blank" rel="noopener"><?= icon('layers') ?>Papan Menu</a>
     </nav>
     <div class="userbox">
       <div class="who"><span class="avatar"><?= e(mb_strtoupper(mb_substr($e['nama'], 0, 1))) ?></span>

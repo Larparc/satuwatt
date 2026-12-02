@@ -58,21 +58,9 @@ const ORDER_STATUS    = [
     'selesai'             => 'Selesai',
 ];
 
-// Halaman pertama saat membuka http://localhost/satuwatt/ :
-//   'pesan'   = pilih Dine-in / Take-away (layar Customer)   <- bawaan
-//   'papan'   = Papan Menu (untuk layar TV / display)
-//   'beranda' = halaman beranda (landing page)
-const INDEX_AWAL = 'pesan';
-
 // Mode animasi ringan: true = hanya animasi penting (pindah halaman, pop-up, kartu sukses/gagal). false = animasi penuh.
 const ANIMASI_RINGAN = true;
 
 // Foto contoh: pakai ilustrasi bawaan (assets/img/dummy) bila produk belum punya foto unggahan. false = kembali ke ikon.
 const DUMMY_FOTO = true;
 
-// Papan menu (papan-menu.php): detik per produk sorotan, jumlah produk per halaman, dan interval muat ulang data (menit)
-const PAPAN_DETIK_SOROT      = 4;   // detik tiap produk disorot (halaman berganti setelah semua produk tampil)
-const PAPAN_ITEM_PER_HALAMAN = 6;   // jumlah produk per halaman daftar
-const PAPAN_MUAT_ULANG_MENIT = 5;
-const PAPAN_WARNA = [222, 38, 24, 172, 205, 42, 215, 28];   // warna aksen (hue 0–360) per kategori, berurutan
-const PAPAN_TEKS  = ['#ChargingYourDay', 'Pesan langsung lewat layar kiosk di kasir', 'Tanyakan kasir untuk variasi ukuran, es, gula, dan topping', 'Terima kasih sudah mampir di SatuWATT'];   // teks berjalan di bawah papan

@@ -66,8 +66,7 @@ try {
       <tr><td>Kasir</td><td><code>kasir</code></td><td><code>kasir123</code></td></tr>
     </table>
     <div class="row gap wrap mt">
-      <a class="btn btn-primary" href="<?= e(url('index.php')) ?>"><?= icon('sparkles') ?>Buka Halaman Beranda</a>
-      <a class="btn" href="<?= e(url('pesan.php')) ?>"><?= icon('store') ?>Layar Customer</a>
+      <a class="btn btn-primary" href="<?= e(url('index.php')) ?>"><?= icon('store') ?>Buka Halaman Pemesanan</a>
       <a class="btn" href="<?= e(url('admin/login.php')) ?>"><?= icon('log-in') ?>Login Karyawan</a>
     </div>
     <details class="mt">

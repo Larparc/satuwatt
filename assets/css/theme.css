@@ -54,16 +54,6 @@ body { background:
 .live-dot { background: var(--ok) !important; box-shadow: 0 0 0 0 rgba(95, 207, 162, .6); }
 .success .tick { color: var(--ok); }
 
-/* ---------- papan menu: warna aksen per kategori diredam (tidak neon) ---------- */
-.board-main { --ac: hsl(var(--hue) 58% 66%); --ac2: hsl(var(--hue) 50% 42%); --ac-soft: hsl(var(--hue) 55% 55% / .28); }
-.board-bg i:nth-child(1) { background: hsl(var(--hue) 45% 30%) !important; }
-.board-bg i:nth-child(2) { background: hsl(calc(var(--hue) + 20) 45% 34%) !important; }
-.board-bg i:nth-child(3) { background: hsl(calc(var(--hue) - 15) 40% 24%) !important; }
-.board-bg i { opacity: .34 !important; }
-.board-cats button.on { box-shadow: 0 6px 22px rgba(0, 0, 0, .3), 0 0 0 2px rgba(var(--gold-rgb), .55); color: #1b2a66; }
-.board-cats button:not(.on) .icon { color: var(--gold-soft); }
-.plist-head small { color: var(--gold) !important; }
-.spot-tag { background: linear-gradient(135deg, #fff, var(--gold-soft)) !important; color: #3a2a08; }
 .done-card { background: linear-gradient(180deg, rgba(30, 32, 48, .97), rgba(16, 18, 30, .98)) !important; }
 #loader { background: radial-gradient(circle at 50% 42%, rgba(37, 50, 122, .72), rgba(9, 11, 20, .94)) !important; }
 
@@ -91,6 +81,3 @@ html body .nav a:has(> .pill)::after { content: ""; position: absolute; inset: 0
 html body .nav a:has(> .pill) { padding-right: .6rem; }
 @media (max-width: 900px) { html body .nav a:has(> .pill) > span:not(.pill) { font-size: .95rem; } }
 
-/* Papan menu: tanpa titik-titik penghubung; harga tetap rata kanan */
-.plist-rows .dots { display: none !important; }
-.plist-rows .nm { flex: 1 1 auto; min-width: 0; max-width: none; }

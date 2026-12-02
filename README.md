@@ -17,9 +17,7 @@ Berjalan lokal saja (tanpa hosting) lewat **Laragon**, dan semua kodenya bisa di
 
 | Untuk | Alamat |
 |---|---|
-| Halaman beranda (landing page) | `http://localhost/satuwatt/` |
-| **Papan Menu** (untuk dipajang di TV/laptop layar penuh, ganti otomatis) | `http://localhost/satuwatt/papan-menu.php` — tekan **F** layar penuh, **Spasi** jeda, **← →** ganti |
-| Layar Customer (kiosk) | `http://localhost/satuwatt/pesan.php` (tombol **Pesan Sekarang** di beranda) |
+| Halaman awal: pilih Dine-in / Take-away | `http://localhost/satuwatt/` (sama dengan `pesan.php`) |
 | Login Karyawan | `http://localhost/satuwatt/admin/login.php` |
 
 **Akun contoh** (ganti lewat menu Data Karyawan):
@@ -41,7 +39,7 @@ Member contoh untuk dicoba di layar Customer ("Sudah Punya Member"): lihat tabel
 
 ## 2. Alur demo yang disarankan
 
-0. **Beranda:** buka `/` → gulir halaman (animasi muncul saat scroll) → klik **Pesan Sekarang**.
+0. Buka `/` → langsung halaman **Dine-in / Take-away**.
 1. **Customer:** pilih *Dine-in / Take-away* → pilih kategori & produk → pilih variasi (ukuran, kemanisan, es, topping, popping), jumlah, catatan → *Tambah ke Keranjang*.
 2. **Keranjang → Checkout:** pop-up *Sudah Punya Member / Daftar Member / Lanjut Tanpa Member* → pilih metode **Tunai / QRIS** → isi **Atas Nama** → konfirmasi. Muncul **nomor pesanan** dengan status *Menunggu Pembayaran*.
 3. **Karyawan (kasir):** login → **Display Pesanan Masuk** (halaman otomatis memeriksa pesanan baru) → buka pesanan → **Konfirmasi Pembayaran** → status *Diproses* → **Tandai Selesai**.
@@ -53,7 +51,7 @@ Member contoh untuk dicoba di layar Customer ("Sudah Punya Member"): lihat tabel
 
 | Kode di dokumen | Fitur | File utama |
 |---|---|---|
-| FR-CUS-01 | Pengaksesan menu digital | `pesan.php`, `menu.php` (beranda: `index.php`) |
+| FR-CUS-01 | Pengaksesan menu digital | `pesan.php`, `menu.php` (awal: `index.php`) |
 | FR-CUS-02 | Pemesanan produk (variasi, catatan, keranjang) | `menu.php`, `keranjang.php`, `api/cart.php`, `includes/cart.php` |
 | FR-CUS-03 | Checkout pesanan | `keranjang.php`, `proses-pesanan.php`, `pesanan-berhasil.php`, `includes/orders.php` |
 | FR-CUS-04 | Pengisian data member terdaftar | `member.php?mode=masuk` |
@@ -82,15 +80,14 @@ dengan garis batas (warna *berbeda*, tidak menyatu). Animasi otomatis berhenti s
 ```
 satuwatt/
 ├─ config.php            ← semua pengaturan (database, jam operasional, hak akses, label) ada di sini
-├─ index.php             ← halaman beranda (landing page) Cafe SatuWATT
-├─ papan-menu.php        ← papan menu digital (tampilan TV, ganti otomatis)
+├─ index.php             ← pintu masuk, langsung ke pesan.php (Dine-in / Take-away)
 ├─ pesan.php             ← layar Customer: pilih Dine-in / Take-away
 ├─ menu.php · keranjang.php · member.php · proses-pesanan.php · pesanan-berhasil.php · reset.php
 ├─ api/cart.php          ← endpoint keranjang (JSON)
 ├─ admin/                ← panel Karyawan (login, dashboard, pesanan, menu, variasi, karyawan, laporan)
 ├─ includes/             ← bootstrap, db, helpers, auth, cart, orders, layout, seed (data contoh)
 ├─ database/schema.sql   ← struktur tabel (bisa dipakai untuk ERD / dilampirkan di laporan)
-├─ assets/               ← css (app, anim, frame, feedback, landing, papan), js (fx, fx2, feedback = animasi & loading), img (logo), ikon Phosphor (duotone) — semua lokal, tanpa internet
+├─ assets/               ← css (app, anim, frame, feedback), js (fx, fx2, feedback = animasi & loading), img (logo), ikon Phosphor (duotone) — semua lokal, tanpa internet
 └─ uploads/              ← foto produk yang diunggah dari Data Menu
 ```
 
@@ -110,11 +107,9 @@ satuwatt/
 | Warna / tampilan | variabel di bagian atas `assets/css/app.css` (biru logo `#283a82`) |
 | Warna **header & footer** (sama) dan warna **area tengah** (beda) | `--chrome-a`, `--chrome-b` (header/footer) dan `--sheet`, `--desk` (tengah/latar) di bagian atas `assets/css/frame.css` |
 | Isi header/footer semua halaman | fungsi `chrome_brand()`, `chrome_foot()`, `kiosk_top()`, `admin_top()` di `includes/layout.php` |
-| Isi beranda (alamat, tagline, teks) | konstanta di atas `index.php`, gaya di `assets/css/landing.css` |
 | Animasi (scroll, tilt, ripple, transisi halaman) | `assets/js/fx.js`, `assets/js/fx2.js` (jam, cahaya kursor, tombol ke atas, hero), `assets/css/anim.css` — otomatis mati bila perangkat memilih “kurangi gerakan” |
 | Ganti / tambah ikon | file SVG di `assets/icons/` (set Phosphor, https://phosphoricons.com). Nama file = nama yang dipanggil `icon('nama')` |
 | Titik patah HP/tablet (tabel→kartu, modal→bottom-sheet) | bagian “RESPONSIF” di bawah `assets/css/frame.css` |
-| Papan menu: durasi, produk per halaman, muat ulang, warna aksen per kategori, teks berjalan | `PAPAN_*` (termasuk `PAPAN_WARNA`, `PAPAN_TEKS`) di bawah `config.php`; tampilan `assets/css/papan.css`, logika `assets/js/papan.js` |
 | **Mengganti gambar contoh dengan foto asli** | Cara 1: simpan foto di `assets/img/produk/` bernama **kode produk** (`PRD-002.jpg`) atau **nama produk** (`americano.jpg`) — lihat `BACA-SAYA.txt` di folder itu. Cara 2: Data Menu → Ubah → unggah foto. Urutan: unggahan → folder → gambar contoh |
 | Foto contoh (ilustrasi) | `assets/img/dummy/*.svg`; pemetaan nama→gambar di `foto_dummy()` (`includes/helpers.php`); matikan dengan `DUMMY_FOTO = false`. Foto asli: unggah lewat Data Menu, otomatis menggantikan |
 | Loading & kartu sukses/gagal (durasi, kapan loading muncul) | bagian **KONFIGURASI** di atas `assets/js/feedback.js`; tampilan di `assets/css/feedback.css`. Kartu otomatis muncul untuk setiap pesan sukses/gagal dari `flash('ok'|'error', ...)`; dari JS panggil `SW.done({msg:'…'})`. Judul otomatis dipilih dari kata di pesan (dihapus → “Terhapus”, disimpan → “Tersimpan”, dst.) |
@@ -150,7 +145,7 @@ satuwatt/
 | KAR-06 Display Pesanan Masuk (**Kasir saja**; + Riwayat Pesanan selesai/dibatalkan, Batalkan, Hapus pesanan selesai) | `admin/pesanan.php`, `admin/riwayat.php` | |
 | (lama) KAR-06 Display Pesanan Masuk → konfirmasi bayar → *Diproses* → *Selesai*, info member / tanpa member | `admin/pesanan.php` | |
 
-**Tambahan di luar laporan** (boleh dibuang): Papan Menu (`papan-menu.php`), halaman landing, Variasi (admin), ekspor CSV, foto contoh.
+**Tambahan di luar laporan** (boleh dibuang): Variasi (admin), ekspor CSV/Excel, foto contoh.
 
 ## Checklist tes cepat (±10 menit)
 1. `http://localhost/satuwatt/` → Mulai Pesan → Dine-in → pilih menu → pilih variasi/topping/catatan → keranjang.
@@ -159,7 +154,6 @@ satuwatt/
 4. Login kasir (`kasir` / `kasir123`) → Display Pesanan Masuk → Konfirmasi Pembayaran → Tandai Selesai.
 5. Kasir tidak boleh membuka Laporan/Karyawan. Login admin (`admin` / `admin123`) → Laporan (harian/mingguan/bulanan) → Karyawan (lihat detail, nonaktifkan).
 6. Logout → konfirmasi Ya/Batal → "Logout berhasil".
-7. Buka `papan-menu.php` di layar lebar & HP.
 
 
 ## Pembaruan (setelah presentasi)
@@ -168,7 +162,7 @@ satuwatt/
 - **Hapus pesanan** (bagian Selesai/Dibatalkan) hanya menyembunyikan dari kasir; data tetap ada untuk laporan.
 - **Nomor pesanan tetap:** penghitung `order_counter` hanya naik, jadi nomor yang sudah dilihat customer tidak dipakai ulang.
 - **Membership:** pop-up 2 opsi dulu (Sudah / Belum punya member), lalu Daftar atau Tanpa member. "Sudah punya" memakai nomor HP lengkap atau 4 angka belakang.
-- **Halaman pertama:** pilihan Dine-in / Take-away. Ganti lewat `INDEX_AWAL` di `config.php` ('pesan' | 'papan' | 'beranda').
+- **Halaman pertama:** langsung pilihan Dine-in / Take-away. Papan Menu dan landing page sudah dihapus. Login customer/Google tidak dibuat (sistem, bukan web).
 - **Laporan:** tombol Cetak = tabel gaya Excel per tanggal; **Unduh Excel (.xlsx)** berisi 3 sheet (rekap per tanggal, rincian, produk terjual).
 - **Animasi dikurangi** (hanya transisi halaman & umpan balik penting); detail ada di `assets/css/lite.css`.
 - **Database lama tetap aman:** kolom/tabel baru ditambahkan otomatis (`includes/migrate.php`), tanpa Pasang Ulang.
