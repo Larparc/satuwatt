@@ -74,6 +74,23 @@
 
   SW.rupiah = n => 'Rp ' + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
-  // ---- Sidebar mobile ----
-  const mt = $('.menu-toggle'); if (mt) mt.addEventListener('click', () => $('.sidebar').classList.toggle('open'));
+  // ---- Tombol navigasi (3 garis) ----
+  // HP/tablet (<= 960px): sidebar geser masuk + latar gelap. Laptop: sidebar disembunyikan / ditampilkan.
+  const mobile = () => matchMedia('(max-width: 960px)').matches;
+  const store = { get() { try { return localStorage.getItem('sw-nav') === '0'; } catch (_) { return false; } }, set(v) { try { localStorage.setItem('sw-nav', v ? '0' : '1'); } catch (_) {} } };
+  function navClose() { const sb = $('.sidebar'); if (sb) sb.classList.remove('open'); document.body.classList.remove('nav-open'); }
+  if (!mobile() && store.get()) document.body.classList.add('nav-collapsed');
+  document.addEventListener('click', e => {
+    const sb = $('.sidebar'); if (!sb) return;
+    if (e.target.closest('.menu-toggle')) {
+      e.preventDefault();
+      if (mobile()) { const on = !sb.classList.contains('open'); sb.classList.toggle('open', on); document.body.classList.toggle('nav-open', on); }
+      else { const c = document.body.classList.toggle('nav-collapsed'); store.set(c); }
+      return;
+    }
+    if (document.body.classList.contains('nav-open') && (e.target.closest('.nav-backdrop') || e.target.closest('.sidebar a'))) navClose();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') navClose(); });
+  addEventListener('resize', () => { if (!mobile()) navClose(); });
+  if ($('.sidebar')) { const bd = document.createElement('div'); bd.className = 'nav-backdrop'; document.body.appendChild(bd); }
 })();

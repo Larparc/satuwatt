@@ -3,7 +3,7 @@
    jeda animasi saat tab tidak aktif / hero di luar layar (hemat CPU & baterai).
    ========================================================== */
 (function () {
-  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches || !!window.SW_LITE;
   const FINE = matchMedia('(hover: hover) and (pointer: fine)').matches;
   const $ = (s, r = document) => r.querySelector(s);
   const B = document.body;

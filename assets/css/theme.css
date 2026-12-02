@@ -29,7 +29,7 @@ body { background:
 
 /* ---------- emas dipakai hemat: harga, total, nomor, penanda ---------- */
 .product .price, .sum-row.total span:last-child, .stat.accent .val, .plist-rows strong, .cart-item .price, .pm-price { color: var(--gold) !important; }
-.order-no { background: linear-gradient(110deg, var(--gold-2) 0%, var(--gold-soft) 45%, var(--gold) 90%) !important; background-size: 220% auto; -webkit-background-clip: text; background-clip: text; color: transparent !important; }
+.order-no { background: none !important; -webkit-background-clip: border-box; background-clip: border-box; color: var(--gold-soft) !important; -webkit-text-fill-color: currentColor; animation: none !important; text-shadow: 0 0 22px rgba(240, 185, 77, .25); }
 .plist-rows li.now strong { color: #fff !important; }
 .grad-text { background: linear-gradient(110deg, #fff 0%, var(--gold-soft) 38%, #fff 80%) !important; background-size: 220% auto !important; -webkit-background-clip: text !important; background-clip: text !important; color: transparent !important; -webkit-text-fill-color: transparent; }
 .nav a.active::before, .plist-rows li::before { background: var(--gold) !important; }
@@ -66,3 +66,31 @@ body { background:
 .spot-tag { background: linear-gradient(135deg, #fff, var(--gold-soft)) !important; color: #3a2a08; }
 .done-card { background: linear-gradient(180deg, rgba(30, 32, 48, .97), rgba(16, 18, 30, .98)) !important; }
 #loader { background: radial-gradient(circle at 50% 42%, rgba(37, 50, 122, .72), rgba(9, 11, 20, .94)) !important; }
+
+/* ---- Menu samping: lebarkan agar semua teks + angka muat DI DALAM garis papan ---- */
+.app { grid-template-columns: 320px minmax(0, 1fr); }
+.sidebar { min-width: 0; overflow: hidden auto; }
+.nav { min-width: 0; }
+.nav a { min-width: 0; }
+@media (max-width: 1100px) { .app { grid-template-columns: 310px minmax(0, 1fr); } }
+@media (max-width: 900px) { .sidebar { width: 310px; max-width: 88vw; } }
+.nav a > span:not(.pill) { flex: 1 1 auto; min-width: 0; }
+.nav a > .pill { margin-left: .4rem; }
+
+/* ---- Penanda notifikasi: angka (dekat teks, di dalam garis), garis pudar mengitari tombol, sesekali berdering ---- */
+html body .nav a > .pill { animation: navDering 9s ease-in-out infinite !important; box-shadow: none !important; flex: none;
+  margin-left: .5rem; margin-right: 0; min-width: 26px; height: 26px; padding: 0 7px; font-size: .8rem; font-weight: 800;
+  background: rgba(var(--accent-rgb), .38); color: #fff; border: 1px solid rgba(var(--accent-rgb), .9); transform-origin: 50% 15%; }
+html body .nav a:has(> .pill) { overflow: visible; }
+html body .nav a:has(> .pill)::after { content: ""; position: absolute; inset: 0; border-radius: 13px; pointer-events: none;
+  border: 1px solid rgba(var(--accent-rgb), .55); animation: navGaris 2.6s ease-in-out infinite; }
+@keyframes navGaris { 0%, 100% { opacity: .12; } 50% { opacity: .7; } }
+/* diam hampir sepanjang waktu, berdering singkat sekali tiap ±9 detik */
+@keyframes navDering { 0%, 86%, 100% { transform: rotate(0); } 88% { transform: rotate(16deg); } 90% { transform: rotate(-14deg); } 92% { transform: rotate(10deg); } 94% { transform: rotate(-6deg); } 96% { transform: rotate(0); } }
+@media (prefers-reduced-motion: reduce) { html body .nav a > .pill, html body .nav a:has(> .pill)::after { animation: none !important; } }
+html body .nav a:has(> .pill) { padding-right: .6rem; }
+@media (max-width: 900px) { html body .nav a:has(> .pill) > span:not(.pill) { font-size: .95rem; } }
+
+/* Papan menu: tanpa titik-titik penghubung; harga tetap rata kanan */
+.plist-rows .dots { display: none !important; }
+.plist-rows .nm { flex: 1 1 auto; min-width: 0; max-width: none; }

@@ -270,3 +270,15 @@ body.auth-body > .chrome, body.kiosk > .chrome { align-self: stretch; width: 100
 .cart-item .pic .dm::after { display: none; }
 /* layar sedang (≈1280): tombol aksi tabel boleh turun baris daripada terpotong */
 @media (min-width: 721px) and (max-width: 1500px) { td.actions { white-space: normal; min-width: 8.5rem; } td.actions > * { margin: .15rem 0 .15rem .3rem; } }
+
+/* ---------- Tombol navigasi (3 garis) panel Karyawan ---------- */
+.admin-head .menu-toggle { display: inline-flex; flex: none; }
+body.nav-collapsed .app { grid-template-columns: 1fr; }
+body.nav-collapsed .sidebar { display: none; }
+.nav-backdrop { display: none; }
+@media (max-width: 960px) {
+  .sidebar { z-index: 120; }
+  .nav-backdrop { position: fixed; inset: var(--hdr-h, 66px) 0 0 0; z-index: 110; background: rgba(2, 4, 16, .62); opacity: 0; pointer-events: none; transition: opacity .2s; }
+  body.nav-open .nav-backdrop { display: block; opacity: 1; pointer-events: auto; }
+  body.nav-open { overflow: hidden; }
+}

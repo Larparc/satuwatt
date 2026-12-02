@@ -35,14 +35,14 @@ kiosk_top();
       <?php endforeach; ?>
     </section>
   <?php endforeach; ?>
+  <a href="<?= e(url('keranjang.php')) ?>" class="cartbar glass <?= $sum['count'] ? '' : 'hidden' ?>" id="cartbar">
+    <span class="count"><?= icon('shopping-cart') ?><b id="cbCount"><?= (int)$sum['count'] ?></b></span>
+    <span class="tot"><small>Total sementara</small><strong id="cbTotal"><?= e(rupiah($sum['total'])) ?></strong></span>
+    <span class="grow"></span>
+    <span class="btn btn-primary btn-lg">Lihat Keranjang <?= icon('arrow-right') ?></span>
+  </a>
 </main>
 
-<a href="<?= e(url('keranjang.php')) ?>" class="cartbar glass <?= $sum['count'] ? '' : 'hidden' ?>" id="cartbar">
-  <span class="count"><?= icon('shopping-cart') ?><b id="cbCount"><?= (int)$sum['count'] ?></b></span>
-  <span class="tot"><small>Total sementara</small><strong id="cbTotal"><?= e(rupiah($sum['total'])) ?></strong></span>
-  <span class="grow"></span>
-  <span class="btn btn-primary btn-lg">Lihat Keranjang <?= icon('arrow-right') ?></span>
-</a>
 
 <!-- Modal detail & variasi produk -->
 <div class="modal-back" id="productModal">

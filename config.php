@@ -37,13 +37,15 @@ const UPLOAD_ALLOWED   = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/we
 const POLL_INTERVAL_MS = 8000;
 
 // ---- Layar customer: kembali ke awal otomatis setelah pesanan selesai (detik) ----
-const SUCCESS_AUTO_RESET_SECONDS = 45;
+const SUCCESS_AUTO_RESET_SECONDS = 90;   // layar sukses menampilkan nomor pesanan cukup lama agar sempat dicatat
 
 // ---- Hak akses per peran (nama halaman di folder admin/) ----
 const ROLE_LABEL = ['admin' => 'Admin Cafe', 'kasir' => 'Kasir'];
 const PERMISSIONS = [
-    'admin' => ['dashboard', 'pesanan', 'menu', 'variasi', 'karyawan', 'laporan'],
-    'kasir' => ['dashboard', 'pesanan', 'menu'],
+    // Admin Cafe : kelola data (menu, variasi, karyawan) + laporan. TIDAK menangani pesanan.
+    'admin' => ['dashboard', 'menu', 'variasi', 'karyawan', 'laporan'],
+    // Kasir      : hanya menangani pesanan (display pesanan masuk + riwayat). TIDAK bisa ubah menu.
+    'kasir' => ['dashboard', 'pesanan', 'riwayat'],
 ];
 
 // ---- Label ----
@@ -55,6 +57,15 @@ const ORDER_STATUS    = [
     'diproses'            => 'Diproses',
     'selesai'             => 'Selesai',
 ];
+
+// Halaman pertama saat membuka http://localhost/satuwatt/ :
+//   'pesan'   = pilih Dine-in / Take-away (layar Customer)   <- bawaan
+//   'papan'   = Papan Menu (untuk layar TV / display)
+//   'beranda' = halaman beranda (landing page)
+const INDEX_AWAL = 'pesan';
+
+// Mode animasi ringan: true = hanya animasi penting (pindah halaman, pop-up, kartu sukses/gagal). false = animasi penuh.
+const ANIMASI_RINGAN = true;
 
 // Foto contoh: pakai ilustrasi bawaan (assets/img/dummy) bila produk belum punya foto unggahan. false = kembali ke ikon.
 const DUMMY_FOTO = true;

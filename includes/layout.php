@@ -26,8 +26,10 @@ function html_head(string $title, string $bodyClass = '', array $opts = []): voi
 <?php foreach (($opts['css'] ?? []) as $c): ?><link rel="stylesheet" href="<?= e(asset($c)) ?>">
 <?php endforeach; ?>
 <link rel="stylesheet" href="<?= e(asset('css/theme.css')) ?>">
+<?php if (ANIMASI_RINGAN): ?><link rel="stylesheet" href="<?= e(asset('css/lite.css')) ?>">
+<?php endif; ?>
 </head>
-<body class="<?= e($bodyClass) ?>">
+<body class="<?= e($bodyClass) ?><?= ANIMASI_RINGAN ? ' lite' : '' ?>">
 <div id="topbar" aria-hidden="true"><i></i></div>
 <div id="loader" aria-hidden="true"><div class="ld-orb"><img src="<?= e(asset('img/logo-128.png')) ?>" alt="" width="74" height="74"></div><div class="ld-txt">Memuat<i></i><i></i><i></i></div></div>
 <div class="toasts" id="toasts">
@@ -53,6 +55,7 @@ function html_foot(array $scripts = []): void
     </div>
   </div>
 </div>
+<script>window.SW_LITE = <?= ANIMASI_RINGAN ? 'true' : 'false' ?>;</script>
 <script>window.SW = { base: <?= json_encode(rtrim(url(''), '/')) ?>, pollMs: <?= (int)POLL_INTERVAL_MS ?> };</script>
 <script>SW.icons = <?= json_encode(array_combine(['check','trash-2','plus','power','sparkles','log-out','circle-alert'], array_map(fn($n) => icon($n), ['check','trash-2','plus','power','sparkles','log-out','circle-alert'])), JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;</script>
 <script src="<?= e(asset('js/ui.js')) ?>"></script>
@@ -106,7 +109,7 @@ function kiosk_top(bool $showType = true, bool $beranda = false): void
       <a class="chip" href="<?= e(url('pesan.php')) ?>" title="Ubah jenis pesanan"><?= icon($c['jenis'] === 'dine-in' ? 'utensils' : 'shopping-bag') ?><?= e(ORDER_TYPES[$c['jenis']]) ?></a>
     <?php endif; ?>
     <?php if ($beranda): ?>
-      <a class="btn btn-sm" href="<?= e(url('index.php')) ?>"><?= icon('arrow-left') ?><span class="hide-sm">Beranda</span></a>
+      <a class="btn btn-sm" href="<?= e(url('beranda.php')) ?>"><?= icon('arrow-left') ?><span class="hide-sm">Beranda</span></a>
     <?php else: ?>
       <a class="btn btn-sm" href="<?= e(url('reset.php')) ?>" <?= $sum['count'] ? 'data-confirm="Keranjang akan dikosongkan dan pemesanan dimulai dari awal. Lanjutkan?" data-title="Mulai ulang?"' : '' ?>><?= icon('refresh-cw') ?><span class="hide-sm">Mulai Ulang</span></a>
     <?php endif; ?>
@@ -122,12 +125,13 @@ function admin_top(string $page, string $title, string $iconName, string $action
     $nav = [
         'dashboard' => ['Dashboard', 'layout-dashboard'],
         'pesanan'   => ['Display Pesanan Masuk', 'clipboard-list'],
+        'riwayat'   => ['Riwayat Pesanan', 'history'],
         'menu'      => ['Data Menu', 'coffee'],
         'variasi'   => ['Variasi Produk', 'sliders-horizontal'],
         'laporan'   => ['Laporan Penjualan', 'chart-column'],
         'karyawan'  => ['Data Karyawan', 'users'],
     ];
-    $pending = (int)q_val('SELECT COUNT(*) FROM orders WHERE status = "menunggu_pembayaran"');
+    $pending = can('pesanan') ? (int)q_val('SELECT COUNT(*) FROM orders WHERE status = "menunggu_pembayaran" AND dihapus = 0') : 0;
     html_head($title, 'admin');
     ?>
 <div class="frame">
@@ -152,7 +156,7 @@ function admin_top(string $page, string $title, string $iconName, string $action
         </a>
       <?php endforeach; ?>
       <a href="<?= e(url('pesan.php')) ?>" target="_blank" rel="noopener"><?= icon('store') ?>Layar Customer</a>
-      <a href="<?= e(url('index.php')) ?>" target="_blank" rel="noopener"><?= icon('sparkles') ?>Halaman Beranda</a>
+      <a href="<?= e(url('beranda.php')) ?>" target="_blank" rel="noopener"><?= icon('sparkles') ?>Halaman Beranda</a>
       <a href="<?= e(url('papan-menu.php')) ?>" target="_blank" rel="noopener"><?= icon('layers') ?>Papan Menu</a>
     </nav>
     <div class="userbox">

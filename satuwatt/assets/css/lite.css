@@ -1,0 +1,33 @@
+/* ==========================================================
+   MODE RINGAN — hanya animasi yang penting yang dipertahankan.
+   Aktif bila ANIMASI_RINGAN = true di config.php (body.lite).
+   DIPERTAHANKAN : pindah halaman (fade + bilah loading), buka/tutup pop-up,
+                   kartu sukses/gagal, loading tombol, papan menu (ganti halaman, ticker).
+   DIMATIKAN     : orb latar, muncul-saat-scroll, tilt 3D, ripple, kilau, kursor aura,
+                   bilah progres scroll, tombol ke atas berlingkar, denyut/ayun terus-menerus.
+   Mau animasi penuh lagi? Ubah ANIMASI_RINGAN jadi false.
+   ========================================================== */
+body.lite::before, body.lite::after { animation: none; translate: none; will-change: auto; filter: none; opacity: .32; }
+body.lite #scrollbar, body.lite #aura, body.lite .glare, body.lite .ripple { display: none !important; }
+
+/* muncul-saat-scroll → langsung tampil */
+body.lite .js .reveal:not(.in), body.lite .reveal:not(.in) { opacity: 1 !important; }
+body.lite .reveal, body.lite .reveal.in, body.lite .tbl tbody tr, body.lite .split .w > * { animation: none !important; transform: none !important; filter: none !important; }
+
+/* gerakan berulang & hiasan */
+body.lite .pill, body.lite .step.now, body.lite .live-dot, body.lite .btn-cta,
+body.lite .st-menunggu_pembayaran .icon, body.lite .welcome-logo .ring, body.lite .welcome-logo .logo,
+body.lite .grad-text, body.lite .order-no,
+body.lite .chrome-top::after, body.lite .chrome-foot::before,
+body.lite .lp-ring, body.lite .lp-chip, body.lite .lp-orbit::before, body.lite .lp-orbit::after, body.lite .lp-pulse, body.lite .lp-scroll span::after,
+body.lite img.lp-hero-logo, body.lite img.lp-band-logo, body.lite .lp-track, body.lite .lp-foot::before,
+body.lite .board-bg i { animation: none !important; }
+body.lite .lp-dust, body.lite [class*="lp-spark"], body.lite .lp-p { display: none; }
+
+/* efek melayang / miring saat hover */
+body.lite .product:hover, body.lite .glass:hover, body.lite .stat:hover, body.lite .type-card:hover, body.lite .btn:hover,
+body.lite .btn:active, body.lite .cat-tab:hover, body.lite .member-opt:hover { transform: none !important; }
+body.lite .cartbar, body.lite .cartbar.bump { animation: none; }
+body.lite .cartbar:hover .count { transform: none; }
+body.lite #toTop { display: none !important; }
+body.lite { scroll-behavior: auto; }

@@ -95,15 +95,23 @@ kiosk_top();
   <?php endif; ?>
 </main>
 
-<!-- Pop-up membership (CUS-03 langkah 3) -->
+<!-- Pop-up membership (CUS-03 langkah 3): langkah 1 = sudah / belum punya member; langkah 2 (bila belum) = daftar / tanpa member -->
 <div class="modal-back" id="memberModal">
   <div class="modal glass">
-    <h2><?= icon('id-card') ?> Punya member SatuWATT?</h2>
-    <p class="muted">Pilih salah satu untuk melanjutkan checkout.</p>
-    <a class="member-opt" href="<?= e(url('member.php?mode=masuk')) ?>"><span class="ic"><?= icon('badge-check') ?></span><span><b>Sudah Punya Member</b><small>Masukkan nama &amp; 4 digit terakhir telepon</small></span></a>
-    <a class="member-opt" href="<?= e(url('member.php?mode=daftar')) ?>"><span class="ic"><?= icon('user-plus') ?></span><span><b>Daftar Member</b><small>Isi nama &amp; nomor telepon</small></span></a>
-    <button type="button" class="member-opt" data-act="tanpa_member"><span class="ic"><?= icon('arrow-right') ?></span><span><b>Lanjut Tanpa Member</b><small>Langsung ke pembayaran</small></span></button>
-    <div class="modal-actions"><button class="btn" data-close>Batal</button></div>
+    <div id="mStep1">
+      <h2><?= icon('id-card') ?> Punya member SatuWATT?</h2>
+      <p class="muted">Pilih salah satu untuk melanjutkan checkout.</p>
+      <a class="member-opt" href="<?= e(url('member.php?mode=masuk')) ?>"><span class="ic"><?= icon('badge-check') ?></span><span><b>Sudah Punya Member</b><small>Masukkan nomor HP / 4 angka belakang</small></span></a>
+      <button type="button" class="member-opt" id="mBelum"><span class="ic"><?= icon('user') ?></span><span><b>Belum Punya Member</b><small>Daftar sekarang atau lanjut tanpa member</small></span></button>
+      <div class="modal-actions"><button class="btn" data-close>Batal</button></div>
+    </div>
+    <div id="mStep2" class="hidden">
+      <h2><?= icon('user-plus') ?> Belum punya member</h2>
+      <p class="muted">Mau daftar jadi member, atau lanjut tanpa member?</p>
+      <a class="member-opt" href="<?= e(url('member.php?mode=daftar')) ?>"><span class="ic"><?= icon('user-plus') ?></span><span><b>Daftar Member</b><small>Isi nama &amp; nomor telepon</small></span></a>
+      <button type="button" class="member-opt" data-act="tanpa_member"><span class="ic"><?= icon('arrow-right') ?></span><span><b>Lanjut Tanpa Member</b><small>Langsung ke pembayaran</small></span></button>
+      <div class="modal-actions"><button class="btn" type="button" id="mKembali"><?= icon('arrow-left') ?>Kembali</button></div>
+    </div>
   </div>
 </div>
 
@@ -137,6 +145,12 @@ kiosk_top();
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-act]'); if (b) act(b);
   });
+  // pop-up member: langkah 1 ↔ langkah 2
+  const m1 = document.getElementById('mStep1'), m2 = document.getElementById('mStep2');
+  const showStep = n => { m1.classList.toggle('hidden', n !== 1); m2.classList.toggle('hidden', n !== 2); };
+  document.getElementById('mBelum').addEventListener('click', () => showStep(2));
+  document.getElementById('mKembali').addEventListener('click', () => showStep(1));
+  document.querySelectorAll('[data-open=memberModal]').forEach(b => b.addEventListener('click', () => showStep(1)));
   const rev = document.getElementById('coReview');
   if (rev) rev.addEventListener('click', () => {
     const err = document.getElementById('coError'); err.classList.add('hidden');

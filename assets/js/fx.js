@@ -4,7 +4,7 @@
    · transisi halaman · fly-to-cart · confetti
    ========================================================== */
 (function () {
-  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches || !!window.SW_LITE;
   const FINE = matchMedia('(hover: hover) and (pointer: fine)').matches;
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));

@@ -5,15 +5,28 @@
 
 // ---------------- Member ----------------
 
-/** @return array [member|null, error|null] */
-function member_verify(string $nama, string $last4): array
+/**
+ * Verifikasi member terdaftar (CUS-04).
+ * $kode boleh berupa NOMOR HP LENGKAP atau 4 ANGKA BELAKANG nomor HP.
+ *  - nomor HP lengkap  → cukup nomor itu (nama boleh dikosongkan)
+ *  - 4 angka belakang  → nama wajib diisi supaya tidak tertukar dengan member lain
+ * @return array [member|null, error|null]
+ */
+function member_verify(string $nama, string $kode): array
 {
-    $nama = trim($nama);
-    if ($nama === '' || !preg_match('/^\d{4}$/', $last4)) {
-        return [null, 'Lengkapi nama dan 4 digit terakhir nomor telepon.'];
+    $nama   = trim($nama);
+    $digits = preg_replace('/\D/', '', $kode);
+    if ($digits === '') return [null, 'Isi nomor HP atau 4 angka belakang nomor HP.'];
+
+    if (strlen($digits) === 4) {
+        if ($nama === '') return [null, 'Isi nama kamu, lalu 4 angka belakang nomor HP.'];
+        $m = q_one('SELECT * FROM members WHERE LOWER(nama) = LOWER(?) AND RIGHT(telepon, 4) = ? LIMIT 1', [$nama, $digits]);
+    } elseif (strlen($digits) >= 9) {
+        $m = q_one('SELECT * FROM members WHERE telepon = ? LIMIT 1', [normalisasi_telepon($kode)]);
+    } else {
+        return [null, 'Isi nomor HP lengkap, atau tepat 4 angka belakang nomor HP.'];
     }
-    $m = q_one('SELECT * FROM members WHERE LOWER(nama) = LOWER(?) AND RIGHT(telepon, 4) = ? LIMIT 1', [$nama, $last4]);
-    return $m ? [$m, null] : [null, 'Data member tidak ditemukan. Periksa nama dan 4 digit terakhir nomor telepon.'];
+    return $m ? [$m, null] : [null, 'Member tidak ditemukan. Periksa nomor HP / 4 angka belakang (dan nama), atau pilih "Belum punya member".'];
 }
 
 /** @return array [member|null, error|null] */
@@ -32,11 +45,19 @@ function member_register(string $nama, string $telepon): array
 
 // ---------------- Pesanan ----------------
 
+/**
+ * Nomor pesanan: SW-yymmdd-NNN. Penghitung disimpan di tabel order_counter dan HANYA naik,
+ * jadi nomor yang sudah diperlihatkan ke customer tidak pernah dipakai ulang
+ * (walau pesanan dibatalkan / disembunyikan). Panggil di dalam transaksi.
+ */
 function order_number(): string
 {
-    $prefix = ORDER_PREFIX . '-' . date('ymd') . '-';
-    $last = q_val('SELECT nomor FROM orders WHERE nomor LIKE ? ORDER BY nomor DESC LIMIT 1', [$prefix . '%']);
-    $n = $last ? ((int)substr($last, -3)) + 1 : 1;
+    $tgl    = date('ymd');
+    $prefix = ORDER_PREFIX . '-' . $tgl . '-';
+    $last   = q_val('SELECT MAX(CAST(SUBSTRING_INDEX(nomor, "-", -1) AS UNSIGNED)) FROM orders WHERE nomor LIKE ?', [$prefix . '%']);
+    // baris baru dimulai dari nomor terbesar yang ada; baris lama cukup ditambah 1
+    q('INSERT INTO order_counter (tanggal, terakhir) VALUES (?, ?) ON DUPLICATE KEY UPDATE terakhir = terakhir + 1', [$tgl, (int)$last + 1]);
+    $n = (int)q_val('SELECT terakhir FROM order_counter WHERE tanggal = ?', [$tgl]);
     return $prefix . str_pad((string)$n, 3, '0', STR_PAD_LEFT);
 }
 
@@ -117,6 +138,29 @@ function order_complete(int $id, int $empId): ?string
     if (!$n) return 'Pesanan tidak bisa diselesaikan (pembayaran belum dikonfirmasi atau sudah selesai).';
     q('INSERT INTO order_status_log (order_id, status, employee_id, created_at) VALUES (?, "selesai", ?, ?)', [$id, $empId, $now]);
     return null;
+}
+
+/** Batalkan pesanan (oleh kasir atau customer). Tidak bisa jika sudah selesai/dibatalkan. $empId null = customer. */
+function order_cancel(int $id, ?int $empId): ?string
+{
+    $o = q_one('SELECT status FROM orders WHERE id = ?', [$id]);
+    if (!$o) return 'Pesanan tidak ditemukan.';
+    if ($o['status'] === 'selesai') return 'Pesanan yang sudah selesai tidak bisa dibatalkan.';
+    if ($o['status'] === 'dibatalkan') return 'Pesanan sudah dibatalkan sebelumnya.';
+    $now = date('Y-m-d H:i:s');
+    q('UPDATE orders SET status = "dibatalkan" WHERE id = ? AND status IN ("menunggu_pembayaran","diproses")', [$id]);
+    q('INSERT INTO order_status_log (order_id, status, employee_id, created_at) VALUES (?, "dibatalkan", ?, ?)', [$id, $empId, $now]);
+    return null;
+}
+
+/**
+ * "Hapus" pesanan selesai dari tampilan kasir. Barisnya TIDAK dibuang dari database
+ * (dihapus = 1) supaya laporan penjualan tetap akurat dan nomor pesanan tidak terpakai ulang.
+ */
+function order_hide(int $id): ?string
+{
+    $n = q('UPDATE orders SET dihapus = 1 WHERE id = ? AND status IN ("selesai","dibatalkan")', [$id])->rowCount();
+    return $n ? null : 'Hanya pesanan yang sudah selesai / dibatalkan yang bisa dihapus.';
 }
 
 function status_badge(string $s): string

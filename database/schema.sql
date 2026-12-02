@@ -81,6 +81,7 @@ CREATE TABLE IF NOT EXISTS orders (
   dibayar_at         DATETIME NULL,
   selesai_at         DATETIME NULL,
   dikonfirmasi_oleh  INT NULL,
+  dihapus            TINYINT(1) NOT NULL DEFAULT 0,   -- 1 = disembunyikan dari tampilan kasir (data tetap ada untuk laporan)
   INDEX idx_status (status),
   INDEX idx_dibayar (dibayar_at),
   FOREIGN KEY (member_id) REFERENCES members(id),
@@ -104,9 +105,16 @@ CREATE TABLE IF NOT EXISTS order_items (
 CREATE TABLE IF NOT EXISTS order_status_log (
   id          INT AUTO_INCREMENT PRIMARY KEY,
   order_id    INT NOT NULL,
-  status      ENUM('menunggu_pembayaran','diproses','selesai') NOT NULL,
+  status      ENUM('dibatalkan','menunggu_pembayaran','diproses','selesai') NOT NULL,
   employee_id INT NULL,
   created_at  DATETIME NOT NULL,
   FOREIGN KEY (order_id)    REFERENCES orders(id) ON DELETE CASCADE,
   FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Penghitung nomor pesanan per tanggal. Hanya naik, tidak pernah turun,
+-- sehingga nomor yang sudah ditampilkan ke customer tidak akan dipakai ulang.
+CREATE TABLE IF NOT EXISTS order_counter (
+  tanggal  CHAR(6) NOT NULL PRIMARY KEY,
+  terakhir INT NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

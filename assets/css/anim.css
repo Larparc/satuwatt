@@ -139,8 +139,8 @@ body::after { width: 46vmax; height: 46vmax; right: -16vmax; bottom: -16vmax; ba
 
 .cartbar { animation: barUp .65s var(--spring); }
 .cartbar.bump { animation: bump .55s var(--spring); }
-@keyframes barUp { from { opacity: 0; transform: translate(-50%, 140%); } }
-@keyframes bump { 0%, 100% { transform: translateX(-50%) scale(1); } 40% { transform: translateX(-50%) scale(1.06) translateY(-4px); } }
+@keyframes barUp { from { opacity: 0; transform: translateY(60%); } }
+@keyframes bump { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.04) translateY(-3px); } }
 .cartbar .count { transition: transform .3s var(--spring); } .cartbar:hover .count { transform: rotate(-10deg) scale(1.1); }
 .fly { position: fixed; z-index: 400; pointer-events: none; border-radius: 50%; background: var(--grad); display: grid; place-items: center; color: #fff; box-shadow: 0 8px 30px rgba(var(--accent2-rgb), .8); overflow: hidden; }
 .fly .icon, .fly img { width: 60%; height: 60%; }

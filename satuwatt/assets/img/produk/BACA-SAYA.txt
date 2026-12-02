@@ -1,0 +1,11 @@
+FOTO PRODUK — taruh foto asli di folder ini (otomatis menggantikan gambar contoh)
+
+Cara 1 (paling mudah, tanpa upload): simpan file dengan NAMA = kode produk atau nama produk
+   PRD-002.jpg          ← kode produk (lihat di Data Menu)
+   americano.jpg        ← nama produk huruf kecil, spasi jadi tanda hubung ("Kopi Susu SatuWATT" → kopi-susu-satuwatt.jpg)
+   Format: .jpg .png .webp.  Rasio bebas (kotak/4:3 paling pas); disarankan lebar 800–1200 px, ukuran < 500 KB.
+
+Cara 2: Panel Karyawan → Data Menu → Ubah produk → unggah foto. Foto unggahan paling diutamakan.
+
+Urutan yang dipakai:  foto unggahan  →  file di folder ini  →  gambar contoh (assets/img/dummy, berlabel "Contoh").
+Matikan gambar contoh sepenuhnya: DUMMY_FOTO = false di config.php.

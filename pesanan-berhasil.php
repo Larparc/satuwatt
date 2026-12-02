@@ -6,22 +6,33 @@ $id = (int)($_SESSION['last_order_id'] ?? 0);
 $o = $id ? order_get($id) : null;
 if (!$o) redirect('pesan.php');
 
+// Customer membatalkan pesanannya sendiri (hanya selama belum dibayar)
+if (is_post() && input('aksi') === 'batalkan') {
+    csrf_check();
+    if ($o['status'] !== 'menunggu_pembayaran') flash('error', 'Pesanan sudah diproses kasir. Hubungi kasir bila ingin membatalkan.');
+    elseif ($err = order_cancel($id, null)) flash('error', $err);
+    else flash('ok', 'Pesanan ' . $o['nomor'] . ' dibatalkan.');
+    redirect('pesanan-berhasil.php');
+}
+
 html_head('Pesanan Diterima', 'kiosk');
 kiosk_top(false);
 ?>
 <main class="kiosk-main">
   <section class="glass success">
     <div class="tick"><div class="done-ring"><svg class="rg" viewBox="0 0 88 88"><circle class="rg-bg" cx="44" cy="44" r="38"/><circle class="rg-fg" cx="44" cy="44" r="38"/></svg><?= icon('check') ?><?php for ($k = 0; $k < 14; $k++): $a = $k / 14 * M_PI * 2; ?><span class="sp" style="--x:<?= round(cos($a) * 62) ?>px;--y:<?= round(sin($a) * 62) ?>px"></span><?php endfor; ?></div></div>
-    <h1>Pesanan tercatat!</h1>
+    <h1><?= $o['status'] === 'dibatalkan' ? 'Pesanan dibatalkan' : 'Pesanan tercatat!' ?></h1>
     <div class="muted">Nomor pesanan kamu</div>
     <div class="order-no"><?= e($o['nomor']) ?></div>
     <?= status_badge($o['status']) ?>
 
+    <?php if ($o['status'] !== 'dibatalkan'): ?>
     <div class="alert alert-info mt" style="text-align:left">
       <?= icon('hand-coins') ?>
       <div><b>Langkah selanjutnya:</b> menuju kasir dan sebutkan nama <b><?= e($o['atas_nama']) ?></b> untuk pembayaran <b><?= e(PAYMENT_METHODS[$o['metode']]) ?></b>.
       Minuman diambil sendiri di bar, makanan akan diantar ke mejamu.</div>
     </div>
+    <?php endif; ?>
 
     <div class="box">
       <div class="sum-row"><span class="muted">Jenis</span><b><?= e(ORDER_TYPES[$o['jenis']]) ?></b></div>
@@ -32,7 +43,13 @@ kiosk_top(false);
       <div class="sum-row total"><span>Total Tagihan</span><span><?= e(rupiah($o['total'])) ?></span></div>
     </div>
 
-    <a class="btn btn-primary btn-lg" href="<?= e(url('reset.php')) ?>"><?= icon('store') ?>Selesai &amp; Pesan Lagi</a>
+    <div class="row gap wrap" style="justify-content:center">
+      <a class="btn btn-primary btn-lg" href="<?= e(url('reset.php')) ?>"><?= icon('store') ?>Selesai &amp; Pesan Lagi</a>
+      <?php if ($o['status'] === 'menunggu_pembayaran'): ?>
+        <form method="post"><?= csrf_field() ?><input type="hidden" name="aksi" value="batalkan">
+          <button class="btn btn-lg btn-danger" data-danger data-confirm="Batalkan pesanan <?= e($o['nomor']) ?>? Pesanan tidak akan diproses." data-title="Batalkan pesanan" data-ok="Ya, batalkan"><?= icon('x-circle') ?>Batalkan Pesanan</button></form>
+      <?php endif; ?>
+    </div>
     <p class="hint mt" id="autoReset">Layar kembali ke awal otomatis dalam <b id="cd"><?= (int)SUCCESS_AUTO_RESET_SECONDS ?></b> detik.</p>
   </section>
 </main>

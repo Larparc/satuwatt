@@ -160,7 +160,7 @@ img.thumb, .ph.thumb { width: 100%; height: 100%; object-fit: cover; display: gr
 .brand .brand-mark .icon { width: 22px; height: 22px; }
 .brand small { display: block; font-size: .72rem; font-weight: 500; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; margin-top: -2px; }
 .chip { display: inline-flex; align-items: center; gap: .5rem; padding: .5rem .9rem; border-radius: 99px; background: var(--glass-2); border: 1px solid var(--line); font-weight: 600; }
-.kiosk-main { max-width: 1200px; margin: 0 auto; padding: 1.25rem 1.25rem 7.5rem; }
+.kiosk-main { max-width: 1200px; margin: 0 auto; padding: 1.25rem 1.25rem 1.5rem; }
 
 .welcome { min-height: calc(100vh - 2rem); display: grid; place-items: center; padding: 2rem 1.25rem; }
 .welcome-inner { width: min(980px, 100%); text-align: center; }
@@ -175,7 +175,7 @@ img.thumb, .ph.thumb { width: 100%; height: 100%; object-fit: cover; display: gr
 .type-card span.sub { color: var(--muted); }
 .jam { margin-top: 2rem; color: var(--muted); font-size: .95rem; }
 
-.cat-tabs { display: flex; gap: .6rem; overflow-x: auto; padding: .25rem 0 1rem; scrollbar-width: none; position: sticky; top: 67px; z-index: 20; }
+.cat-tabs { display: flex; gap: .6rem; overflow-x: auto; padding: .5rem 0 .9rem; scrollbar-width: none; position: sticky; top: 66px; z-index: 20; background: var(--sheet); }
 .cat-tabs::-webkit-scrollbar { display: none; }
 .cat-tab { flex: none; display: inline-flex; align-items: center; gap: .55rem; min-height: 50px; padding: 0 1.1rem; border-radius: 15px; cursor: pointer; font-weight: 700; background: rgba(20, 22, 29, .75); border: 1px solid var(--line); backdrop-filter: blur(12px); transition: .15s; }
 .cat-tab:hover { background: rgba(255, 255, 255, .12); }
@@ -196,7 +196,7 @@ img.thumb, .ph.thumb { width: 100%; height: 100%; object-fit: cover; display: gr
 .empty { text-align: center; padding: 3rem 1rem; color: var(--muted); }
 .empty .icon { width: 48px; height: 48px; opacity: .5; margin-bottom: .5rem; }
 
-.cartbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: 4.5rem; z-index: 9999; width: min(760px, calc(100% - 2rem)); display: flex; align-items: center; gap: 1rem; padding: .8rem .8rem .8rem 1.2rem; background: rgba(12, 18, 46, .86); border-color: rgba(var(--accent-rgb), .45); }
+.cartbar { position: sticky; bottom: 1rem; z-index: 40; width: min(760px, 100%); margin: 1.5rem auto 0; display: flex; align-items: center; gap: 1rem; padding: .8rem .8rem .8rem 1.2rem; background: rgba(12, 18, 46, .94); border-color: rgba(var(--accent-rgb), .45); }
 .cartbar .count { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: rgba(var(--accent-rgb), .2); color: var(--accent); position: relative; }
 .cartbar .count b { position: absolute; top: -7px; right: -7px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 99px; background: var(--accent); color: var(--accent-ink); font-size: .78rem; display: grid; place-items: center; }
 .cartbar.hidden { display: none; }
@@ -321,7 +321,7 @@ img.thumb, .ph.thumb { width: 100%; height: 100%; object-fit: cover; display: gr
   .type-grid, .form-grid { grid-template-columns: 1fr; }
   .cart-item { grid-template-columns: 60px 1fr; } .cart-item .side { grid-column: 1 / -1; grid-auto-flow: column; justify-content: space-between; justify-items: stretch; align-items: center; }
   .cart-item .pic { width: 60px; height: 60px; }
-  .kiosk-main { padding: 1rem 1rem 7.5rem; }
+  .kiosk-main { padding: 1rem 1rem 1.25rem; }
   .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
   .stats { grid-template-columns: 1fr 1fr; }
   .kv { grid-template-columns: 1fr; }

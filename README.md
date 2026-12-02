@@ -146,8 +146,9 @@ satuwatt/
 | KAR-02 Logout (konfirmasi Ya/Batal, "logout berhasil") | modal logout | `admin/logout.php` |
 | KAR-03 Manajemen karyawan (tambah, lihat detail, ubah, nonaktifkan) — **Admin** | `admin/karyawan.php` | |
 | KAR-04 Laporan harian/mingguan/bulanan + rincian transaksi — **Admin** | `admin/laporan.php` | |
-| KAR-05 Manajemen menu (tambah, detail, ubah, ketersediaan, hapus; produk yang sudah pernah dipesan hanya disembunyikan) — **Kasir & Admin** | `admin/menu.php` | |
-| KAR-06 Display Pesanan Masuk → konfirmasi bayar → *Diproses* → *Selesai*, info member / tanpa member | `admin/pesanan.php` | |
+| KAR-05 Manajemen menu (tambah, detail, ubah, ketersediaan, hapus; produk yang sudah pernah dipesan hanya disembunyikan) — **Admin saja** (Kasir tidak bisa ubah menu) | `admin/menu.php` | |
+| KAR-06 Display Pesanan Masuk (**Kasir saja**; + Riwayat Pesanan selesai/dibatalkan, Batalkan, Hapus pesanan selesai) | `admin/pesanan.php`, `admin/riwayat.php` | |
+| (lama) KAR-06 Display Pesanan Masuk → konfirmasi bayar → *Diproses* → *Selesai*, info member / tanpa member | `admin/pesanan.php` | |
 
 **Tambahan di luar laporan** (boleh dibuang): Papan Menu (`papan-menu.php`), halaman landing, Variasi (admin), ekspor CSV, foto contoh.
 
@@ -159,3 +160,16 @@ satuwatt/
 5. Kasir tidak boleh membuka Laporan/Karyawan. Login admin (`admin` / `admin123`) → Laporan (harian/mingguan/bulanan) → Karyawan (lihat detail, nonaktifkan).
 6. Logout → konfirmasi Ya/Batal → "Logout berhasil".
 7. Buka `papan-menu.php` di layar lebar & HP.
+
+
+## Pembaruan (setelah presentasi)
+- **Peran dipisah:** Admin = Data Menu, Variasi Produk, Karyawan, Laporan. Kasir = Display Pesanan Masuk + Riwayat Pesanan (tidak bisa ubah menu). Aturannya di `PERMISSIONS` pada `config.php`.
+- **Status pesanan:** Menunggu Pembayaran → Diproses → Selesai, atau **Dibatalkan** (oleh customer di halaman nomor pesanan, atau kasir). "Perlu ditangani" dihapus.
+- **Hapus pesanan** (bagian Selesai/Dibatalkan) hanya menyembunyikan dari kasir; data tetap ada untuk laporan.
+- **Nomor pesanan tetap:** penghitung `order_counter` hanya naik, jadi nomor yang sudah dilihat customer tidak dipakai ulang.
+- **Membership:** pop-up 2 opsi dulu (Sudah / Belum punya member), lalu Daftar atau Tanpa member. "Sudah punya" memakai nomor HP lengkap atau 4 angka belakang.
+- **Halaman pertama:** pilihan Dine-in / Take-away. Ganti lewat `INDEX_AWAL` di `config.php` ('pesan' | 'papan' | 'beranda').
+- **Laporan:** tombol Cetak = tabel gaya Excel per tanggal; **Unduh Excel (.xlsx)** berisi 3 sheet (rekap per tanggal, rincian, produk terjual).
+- **Animasi dikurangi** (hanya transisi halaman & umpan balik penting); detail ada di `assets/css/lite.css`.
+- **Database lama tetap aman:** kolom/tabel baru ditambahkan otomatis (`includes/migrate.php`), tanpa Pasang Ulang.
+- Catatan teknis dari tim ada di folder `docs/`.

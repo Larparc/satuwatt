@@ -4,7 +4,7 @@
   if (!root || !dataEl) return;
   const $ = id => document.getElementById(id);
   const pages = JSON.parse(dataEl.textContent), PER = (parseFloat(root.dataset.per) || 4) * 1000;
-  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches || !!window.SW_LITE;
   let pi = 0, ii = 0, paused = false, timer = null, startedAt = 0, left = PER;
 
   // jam

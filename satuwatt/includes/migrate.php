@@ -1,0 +1,35 @@
+<?php
+/**
+ * Pembaruan skema otomatis (aman dijalankan berulang).
+ * Dipakai supaya database yang sudah terlanjur dipasang versi lama ikut diperbarui
+ * tanpa harus Pasang Ulang (data tetap utuh). Hanya dicek sekali per sesi browser.
+ */
+const SCHEMA_VERSI = 3;
+
+function schema_migrate(): void
+{
+    if (($_SESSION['sw_schema'] ?? 0) === SCHEMA_VERSI) return;
+    try {
+        $db = DB_NAME;
+        $kolom = fn(string $t, string $k) => q_one('SELECT COLUMN_TYPE AS t FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ?', [$db, $t, $k]);
+
+        // 1) status "dibatalkan" pada pesanan dan riwayat status
+        $c = $kolom('orders', 'status');
+        if ($c && !str_contains($c['t'], 'dibatalkan'))
+            q("ALTER TABLE orders MODIFY status ENUM('dibatalkan','menunggu_pembayaran','diproses','selesai') NOT NULL DEFAULT 'menunggu_pembayaran'");
+        $c = $kolom('order_status_log', 'status');
+        if ($c && !str_contains($c['t'], 'dibatalkan'))
+            q("ALTER TABLE order_status_log MODIFY status ENUM('dibatalkan','menunggu_pembayaran','diproses','selesai') NOT NULL");
+
+        // 2) kolom "dihapus" (hapus pesanan = disembunyikan dari kasir, laporan tetap akurat)
+        if (!$kolom('orders', 'dihapus'))
+            q('ALTER TABLE orders ADD dihapus TINYINT(1) NOT NULL DEFAULT 0');
+
+        // 3) penghitung nomor pesanan yang tidak pernah mundur
+        q('CREATE TABLE IF NOT EXISTS order_counter (tanggal CHAR(6) NOT NULL PRIMARY KEY, terakhir INT NOT NULL DEFAULT 0) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+
+        $_SESSION['sw_schema'] = SCHEMA_VERSI;
+    } catch (Throwable $ex) {
+        // database belum dipasang / hak akses kurang: abaikan, halaman tetap jalan
+    }
+}
