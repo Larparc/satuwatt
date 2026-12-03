@@ -3,4 +3,4 @@
 require_once __DIR__ . '/includes/bootstrap.php';
 cart_reset();
 unset($_SESSION['last_order_id']);
-redirect('pesan.php');
+redirect('index.php');

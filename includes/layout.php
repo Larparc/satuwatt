@@ -103,13 +103,10 @@ function kiosk_top(bool $showType = true, bool $beranda = false): void
     ?>
 <header class="chrome chrome-top kiosk-top">
   <div class="chrome-in">
-    <?= chrome_brand(APP_TAGLINE, url('pesan.php')) ?>
+    <?= chrome_brand(APP_TAGLINE, url('index.php')) ?>
     <div class="grow"></div>
-    <?php if ($showType && $c['jenis']): ?>
-      <a class="chip" href="<?= e(url('pesan.php')) ?>" title="Ubah jenis pesanan"><?= icon($c['jenis'] === 'dine-in' ? 'utensils' : 'shopping-bag') ?><?= e(ORDER_TYPES[$c['jenis']]) ?></a>
-    <?php endif; ?>
-    <?php if (!$beranda): /* di halaman awal (pesan.php) tidak ada tombol mulai ulang */ ?>
-      <a class="btn btn-sm" href="<?= e(url('reset.php')) ?>" <?= $sum['count'] ? 'data-confirm="Keranjang akan dikosongkan dan pemesanan dimulai dari awal. Lanjutkan?" data-title="Mulai ulang?"' : '' ?>><?= icon('refresh-cw') ?><span class="hide-sm">Mulai Ulang</span></a>
+    <?php if (!$beranda): /* di Beranda sendiri tidak perlu tombol kembali */ ?>
+      <a class="btn btn-sm" href="<?= e(url('index.php')) ?>" title="Kembali ke Beranda"><?= icon('arrow-left') ?><span>Beranda</span></a>
     <?php endif; ?>
   </div>
 </header>
@@ -135,12 +132,12 @@ function admin_top(string $page, string $title, string $iconName, string $action
 <div class="frame">
 <header class="chrome chrome-top admin-head">
   <div class="chrome-in">
-    <button class="btn btn-icon menu-toggle" type="button" aria-label="Menu"><?= icon('menu') ?></button>
+    <button class="btn btn-icon menu-toggle" type="button" aria-label="Buka menu" aria-expanded="false"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span></button>
     <?= chrome_brand('Panel Karyawan', url('admin/dashboard.php')) ?>
     <div class="crumb"><?= icon('chevron-right') ?><span><?= e($title) ?></span></div>
     <div class="grow"></div>
     <span class="head-clock" id="headClock" title="Waktu setempat"><?= icon('clock') ?><b></b></span>
-    <a class="btn btn-sm hide-sm" href="<?= e(url('pesan.php')) ?>" target="_blank" rel="noopener"><?= icon('store') ?>Layar Customer</a>
+    <a class="btn btn-sm hide-sm" href="<?= e(url('index.php')) ?>" target="_blank" rel="noopener"><?= icon('store') ?>Beranda</a>
     <span class="head-user"><span class="avatar"><?= e(mb_strtoupper(mb_substr($e['nama'], 0, 1))) ?></span><span class="hide-sm"><b><?= e($e['nama']) ?></b><small><?= e(ROLE_LABEL[$e['peran']] ?? $e['peran']) ?></small></span></span>
   </div>
 </header>
@@ -153,7 +150,7 @@ function admin_top(string $page, string $title, string $iconName, string $action
           <?php if ($key === 'pesanan' && $pending): ?><span class="pill" id="navPending"><?= $pending ?></span><?php endif; ?>
         </a>
       <?php endforeach; ?>
-      <a href="<?= e(url('pesan.php')) ?>" target="_blank" rel="noopener"><?= icon('store') ?>Layar Customer</a>
+      <a href="<?= e(url('index.php')) ?>" target="_blank" rel="noopener"><?= icon('store') ?>Beranda</a>
     </nav>
     <div class="userbox">
       <div class="who"><span class="avatar"><?= e(mb_strtoupper(mb_substr($e['nama'], 0, 1))) ?></span>

@@ -17,7 +17,7 @@ Berjalan lokal saja (tanpa hosting) lewat **Laragon**, dan semua kodenya bisa di
 
 | Untuk | Alamat |
 |---|---|
-| Halaman awal: pilih Dine-in / Take-away | `http://localhost/satuwatt/` (sama dengan `pesan.php`) |
+| Halaman awal: pilih Dine-in / Take-away | `http://localhost/satuwatt/` (halaman Beranda) |
 | Login Karyawan | `http://localhost/satuwatt/admin/login.php` |
 
 **Akun contoh** (ganti lewat menu Data Karyawan):
@@ -51,7 +51,7 @@ Member contoh untuk dicoba di layar Customer ("Sudah Punya Member"): lihat tabel
 
 | Kode di dokumen | Fitur | File utama |
 |---|---|---|
-| FR-CUS-01 | Pengaksesan menu digital | `pesan.php`, `menu.php` (awal: `index.php`) |
+| FR-CUS-01 | Pengaksesan menu digital | `index.php` (Beranda), `menu.php` |
 | FR-CUS-02 | Pemesanan produk (variasi, catatan, keranjang) | `menu.php`, `keranjang.php`, `api/cart.php`, `includes/cart.php` |
 | FR-CUS-03 | Checkout pesanan | `keranjang.php`, `proses-pesanan.php`, `pesanan-berhasil.php`, `includes/orders.php` |
 | FR-CUS-04 | Pengisian data member terdaftar | `member.php?mode=masuk` |
@@ -80,8 +80,7 @@ dengan garis batas (warna *berbeda*, tidak menyatu). Animasi otomatis berhenti s
 ```
 satuwatt/
 ├─ config.php            ← semua pengaturan (database, jam operasional, hak akses, label) ada di sini
-├─ index.php             ← pintu masuk, langsung ke pesan.php (Dine-in / Take-away)
-├─ pesan.php             ← layar Customer: pilih Dine-in / Take-away
+├─ index.php             ← Beranda: pilih Dine-in / Take-away (+ tautan Login Karyawan)
 ├─ menu.php · keranjang.php · member.php · proses-pesanan.php · pesanan-berhasil.php · reset.php
 ├─ api/cart.php          ← endpoint keranjang (JSON)
 ├─ admin/                ← panel Karyawan (login, dashboard, pesanan, menu, variasi, karyawan, laporan)
@@ -132,7 +131,7 @@ satuwatt/
 
 | Laporan | Di aplikasi | File utama |
 |---|---|---|
-| CUS-01 Akses menu digital (take-away/dine-in, kategori, status ketersediaan) | Layar awal → pilih jenis pesanan → menu per kategori | `index.php`, `pesan.php`, `menu.php` |
+| CUS-01 Akses menu digital (take-away/dine-in, kategori, status ketersediaan) | Layar awal → pilih jenis pesanan → menu per kategori | `index.php`, `index.php`, `menu.php` |
 | CUS-02 Pemesanan (variasi, topping, jumlah, catatan, subtotal) | Modal produk → keranjang | `menu.php`, `api/cart.php`, `includes/cart.php` |
 | CUS-03 Checkout (3 pilihan member, Tunai/QRIS, Atas Nama, ringkasan akhir, nomor pesanan, status *menunggu pembayaran*) | Tombol Checkout → pop-up member → keranjang → konfirmasi | `keranjang.php`, `proses-pesanan.php`, `pesanan-berhasil.php` |
 | CUS-04 Sudah punya member (nama + 4 digit terakhir) | `member.php?mode=masuk` | `member.php` |

@@ -3,7 +3,7 @@
 require_once __DIR__ . '/includes/bootstrap.php';
 
 $c = cart();
-if (!$c['jenis']) redirect('pesan.php');
+if (!$c['jenis']) redirect('index.php');
 
 $data = menu_data();
 $sum  = cart_summary();

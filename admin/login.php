@@ -16,7 +16,7 @@ if (is_post()) {
 
 html_head('Login Karyawan', 'auth-body');
 ?>
-<header class="chrome chrome-top"><div class="chrome-in"><?= chrome_brand('Panel Karyawan', url('index.php')) ?><div class="grow"></div><a class="btn btn-sm" href="<?= e(url('index.php')) ?>"><?= icon('arrow-left') ?><span class="hide-sm">Layar Customer</span></a></div></header>
+<header class="chrome chrome-top"><div class="chrome-in"><?= chrome_brand('Panel Karyawan', url('index.php')) ?><div class="grow"></div><a class="btn btn-sm" href="<?= e(url('index.php')) ?>"><?= icon('arrow-left') ?><span class="hide-sm">Beranda</span></a></div></header>
 <main class="auth-card glass">
   <div class="brand-mark" style="width:84px;height:84px"><?= logo() ?></div>
   <h1>Login Karyawan</h1>

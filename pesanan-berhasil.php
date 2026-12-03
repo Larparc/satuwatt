@@ -4,7 +4,7 @@ require_once __DIR__ . '/includes/bootstrap.php';
 
 $id = (int)($_SESSION['last_order_id'] ?? 0);
 $o = $id ? order_get($id) : null;
-if (!$o) redirect('pesan.php');
+if (!$o) redirect('index.php');
 
 // Customer membatalkan pesanannya sendiri (hanya selama belum dibayar)
 if (is_post() && input('aksi') === 'batalkan') {
