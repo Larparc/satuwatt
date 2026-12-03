@@ -37,6 +37,7 @@
       $('#confirmTitle span').textContent = opts.title || 'Konfirmasi';
       const ok = $('#confirmOk');
       ok.textContent = opts.ok || 'Ya';
+      const cb = $('#confirmModal [data-close]'); if (cb) cb.textContent = opts.cancel || 'Batal';
       ok.className = 'btn ' + (opts.danger ? 'btn-danger' : 'btn-primary');
       SW.open(m);
       const done = v => { SW.close(m); ok.onclick = null; m.removeEventListener('click', cancel); res(v); };
@@ -51,14 +52,14 @@
     const src = (btn && btn.dataset.confirm) ? btn : (f.dataset.confirm ? f : null);
     if (!src || f.dataset.confirmed) return;
     e.preventDefault();
-    const ok = await SW.confirm(src.dataset.confirm, { title: src.dataset.title, ok: src.dataset.ok, danger: src.dataset.danger !== undefined });
+    const ok = await SW.confirm(src.dataset.confirm, { title: src.dataset.title, ok: src.dataset.ok, cancel: src.dataset.cancel, danger: src.dataset.danger !== undefined });
     if (ok) { f.dataset.confirmed = '1'; if (btn && btn.name) { const h = document.createElement('input'); h.type = 'hidden'; h.name = btn.name; h.value = btn.value; f.appendChild(h); } if (SW.loadStart) SW.loadStart(); f.submit(); }
   });
   document.addEventListener('click', async e => {
     const a = e.target.closest('a[data-confirm]');
     if (!a) return;
     e.preventDefault();
-    if (await SW.confirm(a.dataset.confirm, { title: a.dataset.title, ok: a.dataset.ok, danger: a.dataset.danger !== undefined })) location.href = a.href;
+    if (await SW.confirm(a.dataset.confirm, { title: a.dataset.title, ok: a.dataset.ok, cancel: a.dataset.cancel, danger: a.dataset.danger !== undefined })) location.href = a.href;
   });
 
   // ---- POST JSON ----

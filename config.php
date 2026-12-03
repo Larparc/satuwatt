@@ -52,7 +52,7 @@ const PERMISSIONS = [
 const PAYMENT_METHODS = ['tunai' => 'Tunai', 'qris' => 'QRIS'];
 const ORDER_TYPES     = ['dine-in' => 'Dine-in', 'take-away' => 'Take-away'];
 const ORDER_STATUS    = [
-    'dibatalkan'          => 'Dibatalkan',
+    'dibatalkan'          => 'Batal',
     'menunggu_pembayaran' => 'Menunggu Pembayaran',
     'diproses'            => 'Diproses',
     'selesai'             => 'Selesai',

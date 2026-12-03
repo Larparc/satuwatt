@@ -21,10 +21,17 @@ if (is_post() && input('aksi') === 'status') {
     redirect('admin/karyawan.php');
 }
 
-$rows = q_all('SELECT * FROM employees ORDER BY aktif DESC, peran, nama');
+$cari = input('q');
+$rows = $cari === '' ? q_all('SELECT * FROM employees ORDER BY aktif DESC, peran, nama')
+    : q_all('SELECT * FROM employees WHERE nama LIKE ? OR username LIKE ? ORDER BY aktif DESC, peran, nama', ['%' . $cari . '%', '%' . $cari . '%']);
 admin_top('karyawan', 'Data Karyawan', 'users', '<a class="btn btn-primary" href="' . e(url('admin/karyawan-form.php')) . '">' . icon('user-plus') . 'Tambah Karyawan</a>');
 ?>
 <section class="glass panel">
+  <form method="get" class="row gap wrap" style="margin-bottom:1rem">
+    <input class="input" name="q" placeholder="Cari nama / username…" value="<?= e($cari) ?>" style="max-width:320px">
+    <button class="btn"><?= icon('search') ?>Cari</button>
+    <?php if ($cari !== ''): ?><a class="btn" href="<?= e(url('admin/karyawan.php')) ?>">Reset</a><?php endif; ?>
+  </form>
   <div class="tbl-wrap"><table class="tbl">
     <thead><tr><th>ID</th><th>Nama lengkap</th><th>Username</th><th>Telepon / email</th><th>Hak akses</th><th>Status</th><th></th></tr></thead>
     <tbody>
@@ -41,14 +48,14 @@ admin_top('karyawan', 'Data Karyawan', 'users', '<a class="btn btn-primary" href
           <a class="btn btn-sm btn-icon" title="Ubah" href="<?= e(url('admin/karyawan-form.php?id=' . $r['id'])) ?>"><?= icon('pencil') ?></a>
           <form method="post" style="display:inline"><?= csrf_field() ?><input type="hidden" name="aksi" value="status"><input type="hidden" name="id" value="<?= $r['id'] ?>"><input type="hidden" name="nilai" value="<?= $r['aktif'] ? 0 : 1 ?>">
             <?php if ($r['aktif']): ?>
-              <button class="btn btn-sm btn-danger" <?= $self ? 'disabled title="Tidak bisa menonaktifkan akun sendiri"' : '' ?> data-danger data-title="Nonaktifkan akun" data-ok="Nonaktifkan" data-confirm="Nonaktifkan akun <?= e($r['nama']) ?>? Karyawan ini tidak bisa login lagi, riwayat tetap tersimpan."><?= icon('power') ?>Nonaktifkan</button>
+              <button class="btn btn-sm btn-danger" <?= $self ? 'disabled title="Tidak bisa menonaktifkan akun sendiri"' : '' ?> data-danger data-title="Hapus Karyawan" data-ok="Konfirmasi" data-cancel="Batal" data-confirm="Hapus karyawan <?= e($r['nama']) ?> dari daftar akun aktif? Akun akan dinonaktifkan dan tidak dapat digunakan untuk login. Riwayat transaksi tetap tersimpan."><?= icon('power') ?>Hapus</button>
             <?php else: ?>
               <button class="btn btn-sm btn-ok"><?= icon('power') ?>Aktifkan</button>
             <?php endif; ?>
           </form>
         </td>
       </tr>
-    <?php endforeach; ?>
+    <?php endforeach; if (!$rows): ?><tr><td colspan="7"><div class="empty"><?= icon('users') ?><div>Data Karyawan tidak ditemukan.</div></div></td></tr><?php endif; ?>
     </tbody></table></div>
   <p class="hint mt">Akun yang tidak dipakai lagi cukup dinonaktifkan, bukan dihapus, supaya riwayat pesanan yang dikonfirmasinya tetap bisa ditelusuri.</p>
 </section>

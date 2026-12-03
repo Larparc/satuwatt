@@ -76,12 +76,12 @@ if ($id = (int)input('id')) {
             <form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $o['id'] ?>"><input type="hidden" name="dari" value="<?= e($dari) ?>"><input type="hidden" name="aksi" value="bayar">
               <button class="btn btn-primary btn-lg" data-confirm="Pembayaran <?= e(PAYMENT_METHODS[$o['metode']]) ?> sebesar <?= e(rupiah($o['total'])) ?> sudah diterima / terverifikasi?" data-title="Konfirmasi pembayaran" data-ok="Ya, sudah dibayar"><?= icon('hand-coins') ?>Konfirmasi Pembayaran</button></form>
             <form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $o['id'] ?>"><input type="hidden" name="dari" value="<?= e($dari) ?>"><input type="hidden" name="aksi" value="batalkan">
-              <button class="btn btn-lg btn-danger" data-confirm="Batalkan pesanan <?= e($o['nomor']) ?>? Customer tidak jadi memesan atau ada masalah lain." data-title="Batalkan pesanan" data-ok="Ya, batalkan"><?= icon('x-circle') ?>Batalkan Pesanan</button></form>
+              <button class="btn btn-lg btn-danger" data-confirm="Batalkan pesanan <?= e($o['nomor']) ?>? Customer tidak jadi memesan atau ada masalah lain." data-title="Batalkan pesanan" data-ok="Batalkan" data-cancel="Kembali"><?= icon('x-circle') ?>Batalkan Pesanan</button></form>
           <?php elseif ($o['status'] === 'diproses'): ?>
             <form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $o['id'] ?>"><input type="hidden" name="dari" value="<?= e($dari) ?>"><input type="hidden" name="aksi" value="selesai">
               <button class="btn btn-ok btn-lg" data-confirm="Pesanan sudah disiapkan dan diserahkan kepada Customer?" data-title="Tandai selesai" data-ok="Ya, selesai"><?= icon('circle-check') ?>Tandai Selesai</button></form>
             <form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $o['id'] ?>"><input type="hidden" name="dari" value="<?= e($dari) ?>"><input type="hidden" name="aksi" value="batalkan">
-              <button class="btn btn-lg btn-danger" data-confirm="Batalkan pesanan yang sedang diproses? Pastikan sudah koordinasi dengan dapur." data-title="Batalkan pesanan" data-ok="Ya, batalkan"><?= icon('x-circle') ?>Batalkan Pesanan</button></form>
+              <button class="btn btn-lg btn-danger" data-confirm="Batalkan pesanan yang sedang diproses? Pastikan sudah koordinasi dengan dapur." data-title="Batalkan pesanan" data-ok="Batalkan" data-cancel="Kembali"><?= icon('x-circle') ?>Batalkan Pesanan</button></form>
           <?php elseif ($o['status'] === 'selesai'): ?>
             <span class="badge badge-ok"><?= icon('circle-check') ?>Pesanan selesai</span>
           <?php endif; ?>
@@ -167,5 +167,5 @@ admin_top('pesanan', 'Display Pesanan Masuk', 'clipboard-list',
       <button class="btn btn-danger" data-danger data-confirm="Hapus semua <?= (int)$counts['selesai'] ?> pesanan selesai dari daftar kasir? Datanya tetap tersimpan untuk laporan penjualan." data-title="Hapus semua pesanan selesai" data-ok="Ya, hapus semua"><?= icon('trash') ?>Hapus semua pesanan selesai</button></form>
   <?php endif; ?>
 </section>
-<script>window.ORDER_SIG = <?= json_encode($sig) ?>;</script>
+<script>window.ORDER_SIG = <?= json_encode($sig) ?>; window.ORDER_MENUNGGU = <?= (int)($counts['menunggu_pembayaran'] ?? 0) ?>;</script>
 <?php admin_bottom(['js/admin.js']);

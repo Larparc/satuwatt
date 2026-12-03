@@ -71,7 +71,7 @@ admin_top('menu', 'Data Menu', 'coffee', '<a class="btn btn-primary" href="' . e
             <button class="btn btn-sm btn-icon btn-danger" title="Hapus" data-danger data-title="Hapus produk" data-ok="Hapus" data-confirm="Hapus “<?= e($p['nama']) ?>”? Jika sudah pernah dipesan, produk hanya disembunyikan agar riwayat tetap utuh."><?= icon('trash-2') ?></button></form>
         </td>
       </tr>
-    <?php endforeach; if (!$rows): ?><tr><td colspan="7"><div class="empty"><?= icon('coffee') ?><div>Tidak ada produk.</div></div></td></tr><?php endif; ?>
+    <?php endforeach; if (!$rows): ?><tr><td colspan="7"><div class="empty"><?= icon('coffee') ?><div><?= $s !== '' ? 'Produk tidak ditemukan.' : 'Tidak ada produk.' ?></div></div></td></tr><?php endif; ?>
     </tbody></table></div>
 </section>
 

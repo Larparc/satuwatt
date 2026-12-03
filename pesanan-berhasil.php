@@ -21,7 +21,7 @@ kiosk_top(false);
 <main class="kiosk-main">
   <section class="glass success">
     <div class="tick"><div class="done-ring"><svg class="rg" viewBox="0 0 88 88"><circle class="rg-bg" cx="44" cy="44" r="38"/><circle class="rg-fg" cx="44" cy="44" r="38"/></svg><?= icon('check') ?><?php for ($k = 0; $k < 14; $k++): $a = $k / 14 * M_PI * 2; ?><span class="sp" style="--x:<?= round(cos($a) * 62) ?>px;--y:<?= round(sin($a) * 62) ?>px"></span><?php endfor; ?></div></div>
-    <h1><?= $o['status'] === 'dibatalkan' ? 'Pesanan dibatalkan' : 'Pesanan tercatat!' ?></h1>
+    <h1><?= $o['status'] === 'dibatalkan' ? 'Pesanan dibatalkan' : 'Pesanan Berhasil Disimpan!' ?></h1>
     <div class="muted">Nomor pesanan kamu</div>
     <div class="order-no"><?= e($o['nomor']) ?></div>
     <?= status_badge($o['status']) ?>

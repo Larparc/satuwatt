@@ -37,6 +37,7 @@ if (is_post()) {
         $err[] = 'Harga terlalu besar. Maksimal Rp 2.147.483.647';
     }
     
+    if ($f['nama'] !== '' && q_val('SELECT 1 FROM products WHERE LOWER(nama) = LOWER(?) AND dihapus = 0 AND id <> ?', [$f['nama'], $id])) $err[] = 'Nama produk sudah digunakan oleh produk lain.';
     if (mb_strlen($f['deskripsi']) > 500) $err[] = 'Deskripsi maksimal 500 karakter.';
     if ($f['kode'] === '') {
         $n = (int)q_val('SELECT COALESCE(MAX(id),0) + 1 FROM products');
