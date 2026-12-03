@@ -65,14 +65,34 @@ if ($adalahKasir): ?>
   <h2><?= icon('receipt') ?>Transaksi terbaru</h2>
   <?php if (!$terbaru): ?><div class="empty"><?= icon('receipt') ?><div>Belum ada transaksi terkonfirmasi.</div></div><?php else: ?>
   <div class="tbl-wrap"><table class="tbl">
-    <thead><tr><th>No. Pesanan</th><th>Atas Nama</th><th>Bayar</th><th class="num">Total</th><th>Waktu bayar</th></tr></thead>
+    <thead><tr><th>No. Pesanan</th><th>Atas Nama</th><th>Bayar</th><th class="num">Total</th><th>Waktu bayar</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($terbaru as $o): ?>
-      <tr><td><b><?= e($o['nomor']) ?></b></td><td><?= e($o['atas_nama']) ?></td><td><?= e(PAYMENT_METHODS[$o['metode']]) ?></td>
-        <td class="num"><?= e(rupiah($o['total'])) ?></td><td class="muted"><?= e(tgl($o['dibayar_at'], 'd M, H:i')) ?></td></tr>
+      <tr class="trx-row" data-trx="<?= (int)$o['id'] ?>" tabindex="0" title="Lihat detail" style="cursor:pointer"><td><b><?= e($o['nomor']) ?></b></td><td><?= e($o['atas_nama']) ?></td><td><?= e(PAYMENT_METHODS[$o['metode']]) ?></td>
+        <td class="num"><?= e(rupiah($o['total'])) ?></td><td class="muted"><?= e(tgl($o['dibayar_at'], 'd M, H:i')) ?></td>
+        <td class="actions"><button type="button" class="btn btn-sm btn-icon" data-trx-btn="<?= (int)$o['id'] ?>" title="Lihat detail" aria-label="Lihat detail"><?= icon('eye') ?></button></td></tr>
     <?php endforeach; ?>
     </tbody></table></div>
   <?php endif; ?>
 </section>
+<?php endif; ?>
+<?php if (!$adalahKasir): ?>
+<div class="modal-back" id="trxModal"><div class="modal glass">
+  <h2><?= icon('receipt') ?> Detail Transaksi</h2>
+  <div id="trxBody" class="trx-body"><div class="muted">Memuat…</div></div>
+  <div class="modal-actions"><button class="btn" data-close>Tutup</button></div>
+</div></div>
+<script>
+(function () {
+  const url = <?= json_encode(url('admin/transaksi-detail.php')) ?>, body = document.getElementById('trxBody');
+  async function buka(id) {
+    body.innerHTML = '<div class="muted">Memuat…</div>'; SW.open('trxModal');
+    try { const r = await fetch(url + '?id=' + encodeURIComponent(id), { credentials: 'same-origin' }); body.innerHTML = await r.text(); }
+    catch (_) { body.innerHTML = '<div class="alert alert-info">Detail tidak bisa dimuat. Coba lagi.</div>'; }
+  }
+  document.addEventListener('click', e => { const r = e.target.closest('[data-trx]'); if (r) buka(r.dataset.trx); });
+  document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-trx]')) buka(e.target.dataset.trx); });
+})();
+</script>
 <?php endif; ?>
 <?php admin_bottom();
