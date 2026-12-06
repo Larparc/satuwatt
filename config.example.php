@@ -1,5 +1,12 @@
 <?php
 /**
+ * CONTOH KONFIGURASI (aman di-push). Cara pakai di laptop masing-masing:
+ *   1) Salin file ini menjadi  config.php  (config.php sengaja TIDAK ikut Git)
+ *   2) Sesuaikan DB_* dan, bila perlu, SMTP_* / MAIL_MODE di config.php milikmu sendiri
+ *
+ * Bila ada pengaturan BARU di file ini, tambahkan juga ke config.php-mu.
+ */
+/**
  * ============================================================
  *  KONFIGURASI UTAMA — SISTEM INFORMASI SATUWATT
  *  Semua pengaturan yang sering diubah ada di file ini.
@@ -29,6 +36,19 @@ const ORDER_PREFIX     = 'SW';   // contoh nomor pesanan: SW-261111-001
 const MAX_QTY_PER_ITEM = 20;
 const MEMBER_PHONE_REGEX = '/^08\d{8,12}$/';   // format nomor telepon Indonesia
 
+// ---- Notifikasi email pelanggan (saat pesanan diproses & selesai) ----
+// MAIL_MODE: 'log'  = DEMO, email tidak dikirim sungguhan tapi dicatat di storage/email-log.txt (tanpa internet/akun email)
+//            'smtp' = kirim sungguhan lewat SMTP (isi SMTP_* di bawah; contoh Gmail: smtp.gmail.com, 587, 'tls', pakai App Password)
+//            'mail' = pakai fungsi mail() bawaan PHP (butuh sendmail terpasang)
+const MAIL_AKTIF     = true;
+const MAIL_MODE      = 'log';
+const MAIL_FROM      = 'emailkamu@gmail.com';
+const MAIL_FROM_NAME = 'SatuWATT Cafe';
+const SMTP_HOST   = 'smtp.gmail.com';
+const SMTP_PORT   = 587;
+const SMTP_SECURE = 'tls';
+const SMTP_USER   = 'emailkamu@gmail.com';
+const SMTP_PASS   = '';   // isi App Password Gmail (16 huruf, tanpa spasi). JANGAN di-commit ke Git.
 // ---- Unggah foto produk ----
 const UPLOAD_MAX_BYTES = 2 * 1024 * 1024;   // 2 MB
 const UPLOAD_ALLOWED   = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
@@ -37,7 +57,8 @@ const UPLOAD_ALLOWED   = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/we
 const POLL_INTERVAL_MS = 8000;
 
 // ---- Layar customer: kembali ke awal otomatis setelah pesanan selesai (detik) ----
-const SUCCESS_AUTO_RESET_SECONDS = 90;   // layar sukses menampilkan nomor pesanan cukup lama agar sempat dicatat
+const SUCCESS_AUTO_RESET_SECONDS = 0;    // 0 = layar sukses TIDAK kembali otomatis (nomor pesanan tetap tampil). Isi detik (mis. 90) bila ingin kembali otomatis.
+const PESANAN_TAMPIL_JAM = 12;           // nomor pesanan terakhir tetap tampil di header layar customer selama sekian jam
 
 // ---- Hak akses per peran (nama halaman di folder admin/) ----
 const ROLE_LABEL = ['admin' => 'Admin Cafe', 'kasir' => 'Kasir'];
@@ -52,17 +73,11 @@ const PERMISSIONS = [
 const PAYMENT_METHODS = ['tunai' => 'Tunai', 'qris' => 'QRIS'];
 const ORDER_TYPES     = ['dine-in' => 'Dine-in', 'take-away' => 'Take-away'];
 const ORDER_STATUS    = [
-    'dibatalkan'          => 'Dibatalkan',
+    'dibatalkan'          => 'Batal',
     'menunggu_pembayaran' => 'Menunggu Pembayaran',
     'diproses'            => 'Diproses',
     'selesai'             => 'Selesai',
 ];
-
-// Halaman pertama saat membuka http://localhost/satuwatt/ :
-//   'pesan'   = pilih Dine-in / Take-away (layar Customer)   <- bawaan
-//   'papan'   = Papan Menu (untuk layar TV / display)
-//   'beranda' = halaman beranda (landing page)
-const INDEX_AWAL = 'pesan';
 
 // Mode animasi ringan: true = hanya animasi penting (pindah halaman, pop-up, kartu sukses/gagal). false = animasi penuh.
 const ANIMASI_RINGAN = true;
@@ -70,9 +85,3 @@ const ANIMASI_RINGAN = true;
 // Foto contoh: pakai ilustrasi bawaan (assets/img/dummy) bila produk belum punya foto unggahan. false = kembali ke ikon.
 const DUMMY_FOTO = true;
 
-// Papan menu (papan-menu.php): detik per produk sorotan, jumlah produk per halaman, dan interval muat ulang data (menit)
-const PAPAN_DETIK_SOROT      = 4;   // detik tiap produk disorot (halaman berganti setelah semua produk tampil)
-const PAPAN_ITEM_PER_HALAMAN = 6;   // jumlah produk per halaman daftar
-const PAPAN_MUAT_ULANG_MENIT = 5;
-const PAPAN_WARNA = [222, 38, 24, 172, 205, 42, 215, 28];   // warna aksen (hue 0–360) per kategori, berurutan
-const PAPAN_TEKS  = ['#ChargingYourDay', 'Pesan langsung lewat layar kiosk di kasir', 'Tanyakan kasir untuk variasi ukuran, es, gula, dan topping', 'Terima kasih sudah mampir di SatuWATT'];   // teks berjalan di bawah papan

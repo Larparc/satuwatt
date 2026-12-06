@@ -65,11 +65,14 @@ function order_number(): string
  * Simpan pesanan dari keranjang. Status awal: menunggu pembayaran.
  * @return array [orderId|null, error|null]
  */
-function order_create(string $atasNama, string $metode): array
+function order_create(string $atasNama, string $metode, string $email = ''): array
 {
     $c = cart();
     $atasNama = mb_substr(trim($atasNama), 0, 80);
     if ($atasNama === '') return [null, 'Nama pemesan ("Atas Nama") wajib diisi.'];
+    $email = trim($email);
+    if ($email === '') return [null, 'Email wajib diisi (nomor pesanan & status pesanan dikirim ke email).'];
+    if (mb_strlen($email) > 120 || !filter_var($email, FILTER_VALIDATE_EMAIL)) return [null, 'Format email tidak valid. Contoh: nama@gmail.com.'];
     if (!isset(PAYMENT_METHODS[$metode])) return [null, 'Pilih metode pembayaran: tunai atau QRIS.'];
     if (!$c['jenis'] || !isset(ORDER_TYPES[$c['jenis']])) return [null, 'Jenis pesanan belum dipilih.'];
 
@@ -87,14 +90,14 @@ function order_create(string $atasNama, string $metode): array
             $nomor = order_number();
             $memberId = $c['member']['id'] ?? null;
             $mStatus  = $memberId ? ($c['member']['status'] ?? 'terdaftar') : 'tanpa';
-            q('INSERT INTO orders (nomor, jenis, atas_nama, member_id, member_status, metode, total, status, created_at)
-               VALUES (?,?,?,?,?,?,?,?,?)',
-              [$nomor, $c['jenis'], $atasNama, $memberId, $mStatus, $metode, $sum['total'], 'menunggu_pembayaran', $now]);
+            q('INSERT INTO orders (nomor, jenis, atas_nama, email, member_id, member_status, metode, total, status, created_at)
+               VALUES (?,?,?,?,?,?,?,?,?,?)',
+              [$nomor, $c['jenis'], $atasNama, $email !== '' ? $email : null, $memberId, $mStatus, $metode, $sum['total'], 'menunggu_pembayaran', $now]);
             $orderId = (int)$pdo->lastInsertId();
             foreach ($sum['items'] as $it) {
-                q('INSERT INTO order_items (order_id, product_id, nama_produk, opsi_text, catatan, harga_satuan, qty, subtotal)
-                   VALUES (?,?,?,?,?,?,?,?)',
-                  [$orderId, $it['product_id'], $it['nama'], $it['opsi_text'] ?: null, $it['catatan'] ?: null, $it['harga_satuan'], $it['qty'], $it['subtotal']]);
+                q('INSERT INTO order_items (order_id, product_id, nama_produk, opsi_text, catatan, harga_satuan, modal_satuan, qty, subtotal)
+                   VALUES (?,?,?,?,?,?,?,?,?)',
+                  [$orderId, $it['product_id'], $it['nama'], $it['opsi_text'] ?: null, $it['catatan'] ?: null, $it['harga_satuan'], (int)q_val('SELECT harga_modal FROM products WHERE id = ?', [$it['product_id']]), $it['qty'], $it['subtotal']]);
             }
             q('INSERT INTO order_status_log (order_id, status, employee_id, created_at) VALUES (?,?,NULL,?)', [$orderId, 'menunggu_pembayaran', $now]);
             $pdo->commit();

@@ -1,0 +1,43 @@
+# ============================================================
+#  .gitignore — Sistem Informasi SatuWATT
+# ============================================================
+
+# --- Konfigurasi & rahasia (tiap anggota punya config.php sendiri; contohnya: config.example.php) ---
+/config.php
+.env
+.env.*
+
+# --- Data lokal hasil jalan aplikasi ---
+/storage/*
+!/storage/.gitkeep
+!/storage/.htaccess
+/uploads/*
+!/uploads/.gitkeep
+*.log
+
+# --- Dump / backup database (bisa berisi data & hash sandi asli). Skema resmi = database/schema.sql ---
+*.sql
+!/database/schema.sql
+
+# --- File arsip / paket kiriman ---
+*.zip
+*.rar
+*.7z
+
+# --- Salinan folder ganda (satuwatt/satuwatt) akibat ekstrak zip ---
+/satuwatt/
+
+# --- Alat debug sementara (jangan dipublikasikan) ---
+/debug-*.php
+/admin/debug-*.php
+/lihat-semua-produk.php
+/koneksi2.php
+/update-status-pesanan.php
+
+# --- Editor & sistem operasi ---
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+desktop.ini
+.DS_Store

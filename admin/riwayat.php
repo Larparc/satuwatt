@@ -16,7 +16,7 @@ $where = 'dihapus = 0 AND status IN ("selesai","dibatalkan")'; $params = [];
 if ($st !== 'semua') { $where .= ' AND status = ?'; $params[] = $st; }
 if ($dari !== '')    { $where .= ' AND created_at >= ?'; $params[] = $dari . ' 00:00:00'; }
 if ($sd !== '')      { $where .= ' AND created_at < ?';  $params[] = date('Y-m-d', strtotime($sd . ' +1 day')) . ' 00:00:00'; }
-if ($q !== '')       { $where .= ' AND (nomor LIKE ? OR atas_nama LIKE ?)'; $params[] = "%$q%"; $params[] = "%$q%"; }
+if ($q !== '')       { $where .= ' AND (nomor LIKE ? OR atas_nama LIKE ? OR member_id IN (SELECT id FROM members WHERE nama LIKE ? OR telepon LIKE ?))'; $like = '%' . addcslashes($q, '%_\\') . '%'; array_push($params, $like, $like, $like, $like); }
 
 $rows = q_all("SELECT * FROM orders WHERE $where ORDER BY id DESC LIMIT 300", $params);
 $sum  = ['selesai' => 0, 'dibatalkan' => 0, 'nilai' => 0];
@@ -33,6 +33,7 @@ admin_top('riwayat', 'Riwayat Pesanan', 'history',
 
 <section class="glass panel">
   <form method="get" class="row gap wrap" style="margin-bottom:1rem">
+    <input class="input" name="q" placeholder="Cari nomor pesanan / nama pemesan / member…" value="<?= e($q) ?>" style="flex:1;min-width:240px" autofocus>
     <select class="input" name="status" style="max-width:190px">
       <option value="semua" <?= $st === 'semua' ? 'selected' : '' ?>>Selesai + Dibatalkan</option>
       <option value="selesai" <?= $st === 'selesai' ? 'selected' : '' ?>>Hanya selesai</option>
@@ -40,7 +41,6 @@ admin_top('riwayat', 'Riwayat Pesanan', 'history',
     </select>
     <input class="input" type="date" name="dari" value="<?= e($dari) ?>" style="max-width:170px" title="Dari tanggal">
     <input class="input" type="date" name="sampai" value="<?= e($sd) ?>" style="max-width:170px" title="Sampai tanggal">
-    <input class="input" name="q" placeholder="Cari nomor / nama…" value="<?= e($q) ?>" style="max-width:240px">
     <button class="btn btn-primary"><?= icon('search') ?>Tampilkan</button>
     <?php if ($st !== 'semua' || $dari || $sd || $q): ?><a class="btn" href="riwayat.php"><?= icon('x') ?>Reset</a><?php endif; ?>
   </form>

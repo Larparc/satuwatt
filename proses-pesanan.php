@@ -5,11 +5,11 @@ require_once __DIR__ . '/includes/bootstrap.php';
 if (!is_post()) redirect('keranjang.php');
 csrf_check();
 
-$atas = input('atas_nama'); $metode = input('metode');
-[$orderId, $error] = order_create($atas, $metode);
+$atas = input('atas_nama'); $metode = input('metode'); $email = input('email');
+[$orderId, $error] = order_create($atas, $metode, $email);
 
 if ($error) {
-    $_SESSION['checkout_old'] = ['atas_nama' => $atas, 'metode' => $metode];
+    $_SESSION['checkout_old'] = ['atas_nama' => $atas, 'metode' => $metode, 'email' => $email];
     flash('error', $error);
     redirect('keranjang.php');
 }

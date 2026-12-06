@@ -1,6 +1,6 @@
 <?php
 /**
- * Laporan penjualan harian / mingguan / bulanan (KAR-06 → FR-KAR-06, NFR-KAR-05).
+ * Laporan penjualan harian / periode (rentang tanggal) / bulanan (KAR-06 → FR-KAR-06, NFR-KAR-05).
  * Hanya menghitung transaksi yang SUDAH dikonfirmasi pembayarannya (dibayar_at terisi).
  */
 require_once dirname(__DIR__) . '/includes/bootstrap.php';
@@ -8,18 +8,24 @@ $e = require_page('laporan');
 require_once dirname(__DIR__) . '/includes/xlsx.php';
 
 // ---------- Periode ----------
-$jenis = in_array(input('jenis'), ['harian', 'mingguan', 'bulanan'], true) ? input('jenis') : 'harian';
+const LAPORAN_MAKS_HARI = 366;   // batas panjang rentang pada laporan periode
+$jenis = in_array(input('jenis'), ['harian', 'periode', 'bulanan'], true) ? input('jenis') : 'harian';
+$tglOk = fn(string $v) => preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) && strtotime($v) ? $v : '';
 $tanggal = preg_match('/^\d{4}-\d{2}-\d{2}$/', input('tanggal')) && strtotime(input('tanggal')) ? input('tanggal') : date('Y-m-d');
+$dari    = $tglOk(input('dari'))   ?: date('Y-m-d', strtotime('-6 days'));
+$sampai  = $tglOk(input('sampai')) ?: date('Y-m-d');
 $bulan   = preg_match('/^\d{4}-\d{2}$/', input('bulan')) && strtotime(input('bulan') . '-01') ? input('bulan') : date('Y-m');
 
 if ($jenis === 'harian') {
     $mulai = strtotime($tanggal);
     $akhir = strtotime('+1 day', $mulai);
     $label = tgl(date('Y-m-d', $mulai), 'd M Y');
-} elseif ($jenis === 'mingguan') {
-    $mulai = strtotime('monday this week', strtotime($tanggal . ' 12:00'));
-    $akhir = strtotime('+7 days', $mulai);
-    $label = tgl(date('Y-m-d', $mulai), 'd M') . ' – ' . tgl(date('Y-m-d', $akhir - 86400), 'd M Y');
+} elseif ($jenis === 'periode') {
+    if ($dari > $sampai) [$dari, $sampai] = [$sampai, $dari];          // tertukar → dibetulkan otomatis
+    if (strtotime($sampai) - strtotime($dari) > (LAPORAN_MAKS_HARI - 1) * 86400) $dari = date('Y-m-d', strtotime($sampai . ' -' . (LAPORAN_MAKS_HARI - 1) . ' days'));
+    $mulai = strtotime($dari);
+    $akhir = strtotime('+1 day', strtotime($sampai));
+    $label = tgl($dari, 'd M Y') . ' – ' . tgl($sampai, 'd M Y');
 } else {
     $mulai = strtotime($bulan . '-01');
     $akhir = strtotime('+1 month', $mulai);
@@ -35,7 +41,7 @@ $rata = $ring['trx'] ? (int)round($ring['omzet'] / $ring['trx']) : 0;
 $perMetode = [];
 foreach (q_all('SELECT metode, COUNT(*) n, SUM(total) t FROM orders WHERE dibayar_at >= ? AND dibayar_at < ? AND status <> "dibatalkan" GROUP BY metode', $p) as $r) $perMetode[$r['metode']] = $r;
 
-$produk = q_all('SELECT oi.nama_produk, SUM(oi.qty) AS qty, SUM(oi.subtotal) AS omzet
+$produk = q_all('SELECT oi.nama_produk, SUM(oi.qty) AS qty, SUM(oi.subtotal) AS omzet, SUM(oi.modal_satuan * oi.qty) AS modal
                  FROM order_items oi JOIN orders o ON o.id = oi.order_id
                  WHERE o.dibayar_at >= ? AND o.dibayar_at < ? AND o.status <> "dibatalkan" GROUP BY oi.nama_produk ORDER BY qty DESC, omzet DESC', $p);
 
@@ -54,37 +60,44 @@ $produkTeks = function (array $o) use ($itemsBy): string {
 $qtyOrder = fn(array $o) => array_sum(array_column($itemsBy[$o['id']] ?? [], 'qty'));
 
 $rekap = [];   // satu baris per tanggal dalam periode (termasuk yang kosong)
-for ($t = $mulai; $t < $akhir; $t = strtotime('+1 day', $t)) $rekap[date('Y-m-d', $t)] = ['trx' => 0, 'qty' => 0, 'tunai' => 0, 'qris' => 0, 'total' => 0];
+for ($t = $mulai; $t < $akhir; $t = strtotime('+1 day', $t)) $rekap[date('Y-m-d', $t)] = ['trx' => 0, 'qty' => 0, 'tunai' => 0, 'qris' => 0, 'total' => 0, 'modal' => 0, 'profit' => 0];
 foreach ($transaksi as $o) {
     $d = substr($o['dibayar_at'], 0, 10);
     if (!isset($rekap[$d])) continue;
     $rekap[$d]['trx']++; $rekap[$d]['qty'] += $qtyOrder($o); $rekap[$d]['total'] += (int)$o['total']; $rekap[$d][$o['metode']] += (int)$o['total'];
 }
-$rekapTot = ['trx' => 0, 'qty' => 0, 'tunai' => 0, 'qris' => 0, 'total' => 0];
+// modal (HPP) per tanggal → profit = penjualan − modal
+foreach (q_all('SELECT DATE(o.dibayar_at) d, SUM(oi.modal_satuan * oi.qty) m FROM order_items oi JOIN orders o ON o.id = oi.order_id
+                WHERE o.dibayar_at >= ? AND o.dibayar_at < ? AND o.status <> "dibatalkan" GROUP BY d', $p) as $r) {
+    if (isset($rekap[$r['d']])) $rekap[$r['d']]['modal'] = (int)$r['m'];
+}
+foreach ($rekap as $d => $r) $rekap[$d]['profit'] = $r['total'] - $r['modal'];
+$rekapTot = ['trx' => 0, 'qty' => 0, 'tunai' => 0, 'qris' => 0, 'total' => 0, 'modal' => 0, 'profit' => 0];
 foreach ($rekap as $r) foreach ($rekapTot as $k => $_) $rekapTot[$k] += $r[$k];
 $hariID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+$margin = $rekapTot['total'] > 0 ? round($rekapTot['profit'] / $rekapTot['total'] * 100, 1) : 0;
 $namaHari = fn(string $d) => $hariID[(int)date('w', strtotime($d))] . ', ' . tgl($d, 'd M Y');
 
 // ---------- Unduh Excel (.xlsx) ----------
 if (input('ekspor') === 'xlsx' && xlsx_tersedia()) {
     $judul = [[['LAPORAN PENJUALAN ' . strtoupper(APP_NAME), X_JUDUL]], [['Periode: ' . $label . ' (' . ucfirst($jenis) . ')', X_CATATAN]], [['Dicetak: ' . tgl(date('Y-m-d H:i:s')) . ' oleh ' . $e['nama'], X_CATATAN]], []];
 
-    $r1 = $judul; $r1[] = [['Tanggal', X_HEAD], ['Jumlah Transaksi', X_HEAD], ['Produk Terjual', X_HEAD], ['Tunai (Rp)', X_HEAD], ['QRIS (Rp)', X_HEAD], ['Total Pendapatan (Rp)', X_HEAD]];
-    foreach ($rekap as $d => $r) $r1[] = [[$namaHari($d), X_TEKS], $r['trx'], $r['qty'], $r['tunai'], $r['qris'], $r['total']];
-    $r1[] = [['TOTAL', X_TOTALTEKS], [$rekapTot['trx'], X_TOTAL], [$rekapTot['qty'], X_TOTAL], [$rekapTot['tunai'], X_TOTAL], [$rekapTot['qris'], X_TOTAL], [$rekapTot['total'], X_TOTAL]];
+    $r1 = $judul; $r1[] = [['Tanggal', X_HEAD], ['Jumlah Transaksi', X_HEAD], ['Produk Terjual', X_HEAD], ['Tunai (Rp)', X_HEAD], ['QRIS (Rp)', X_HEAD], ['Total Penjualan (Rp)', X_HEAD], ['Modal / HPP (Rp)', X_HEAD], ['Profit (Rp)', X_HEAD]];
+    foreach ($rekap as $d => $r) $r1[] = [[$namaHari($d), X_TEKS], $r['trx'], $r['qty'], $r['tunai'], $r['qris'], $r['total'], $r['modal'], $r['profit']];
+    $r1[] = [['TOTAL', X_TOTALTEKS], [$rekapTot['trx'], X_TOTAL], [$rekapTot['qty'], X_TOTAL], [$rekapTot['tunai'], X_TOTAL], [$rekapTot['qris'], X_TOTAL], [$rekapTot['total'], X_TOTAL], [$rekapTot['modal'], X_TOTAL], [$rekapTot['profit'], X_TOTAL]];
 
     $r2 = $judul; $r2[] = [['Tanggal', X_HEAD], ['Waktu Bayar', X_HEAD], ['No. Pesanan', X_HEAD], ['Atas Nama', X_HEAD], ['Jenis', X_HEAD], ['Member', X_HEAD], ['Produk', X_HEAD], ['Jml', X_HEAD], ['Metode', X_HEAD], ['Total (Rp)', X_HEAD]];
     foreach ($transaksi as $o) $r2[] = [substr($o['dibayar_at'], 0, 10), substr($o['dibayar_at'], 11, 5), $o['nomor'], $o['atas_nama'], ORDER_TYPES[$o['jenis']], $o['member_nama'] ?? '-', $produkTeks($o), $qtyOrder($o), PAYMENT_METHODS[$o['metode']], (int)$o['total']];
     $r2[] = [['TOTAL', X_TOTALTEKS], ['', X_TOTALTEKS], ['', X_TOTALTEKS], ['', X_TOTALTEKS], ['', X_TOTALTEKS], ['', X_TOTALTEKS], ['', X_TOTALTEKS], [$rekapTot['qty'], X_TOTAL], ['', X_TOTALTEKS], [$rekapTot['total'], X_TOTAL]];
 
-    $r3 = $judul; $r3[] = [['Produk', X_HEAD], ['Terjual', X_HEAD], ['Pendapatan (Rp)', X_HEAD]];
-    foreach ($produk as $r) $r3[] = [$r['nama_produk'], (int)$r['qty'], (int)$r['omzet']];
-    $r3[] = [['TOTAL', X_TOTALTEKS], [$terjual, X_TOTAL], [(int)array_sum(array_column($produk, 'omzet')), X_TOTAL]];
+    $r3 = $judul; $r3[] = [['Produk', X_HEAD], ['Terjual', X_HEAD], ['Penjualan (Rp)', X_HEAD], ['Modal (Rp)', X_HEAD], ['Profit (Rp)', X_HEAD]];
+    foreach ($produk as $r) $r3[] = [$r['nama_produk'], (int)$r['qty'], (int)$r['omzet'], (int)$r['modal'], (int)$r['omzet'] - (int)$r['modal']];
+    $r3[] = [['TOTAL', X_TOTALTEKS], [$terjual, X_TOTAL], [(int)array_sum(array_column($produk, 'omzet')), X_TOTAL], [(int)array_sum(array_column($produk, 'modal')), X_TOTAL], [(int)array_sum(array_column($produk, 'omzet')) - (int)array_sum(array_column($produk, 'modal')), X_TOTAL]];
 
     xlsx_kirim('laporan-satuwatt-' . $jenis . '-' . date('Ymd', $mulai) . '.xlsx', [
-        'Rekap per Tanggal'    => ['lebar' => [26, 18, 16, 16, 16, 22], 'baris' => $r1],
+        'Rekap per Tanggal'    => ['lebar' => [26, 18, 16, 16, 16, 20, 18, 16], 'baris' => $r1],
         'Rincian Transaksi'    => ['lebar' => [12, 11, 17, 20, 11, 18, 52, 6, 10, 14], 'baris' => $r2],
-        'Produk Terjual'       => ['lebar' => [36, 12, 18], 'baris' => $r3],
+        'Produk Terjual'       => ['lebar' => [36, 12, 18, 16, 16], 'baris' => $r3],
     ]);
 }
 // cadangan bila ekstensi zip belum aktif: CSV
@@ -121,20 +134,30 @@ if (input('cetak') === '1') {
   tr.tgl td { background: #f1f3fa; font-weight: 700; }
   tr { break-inside: avoid; } thead { display: table-header-group; }
   .kosong td { color: #888; }
+  .ringkas { display: flex; gap: 10px; margin: 0 0 8px; } .ringkas div { flex: 1; border: 1px solid #777; padding: 6px 10px; } .ringkas b { display: block; font-size: 15px; }
+  .ringkas .profit { background: #e8f5e9; border-color: #2e7d32; }
+  .ttd { display: flex; justify-content: flex-end; margin-top: 26px; break-inside: avoid; }
+  .ttd div { width: 240px; text-align: center; } .ttd .garis { height: 70px; } .ttd .nama { border-top: 1px solid #111; padding-top: 3px; font-weight: 700; }
   @media print { .bar { display: none; } body { padding: 0; } }
 </style></head><body>
-<div class="bar no-print"><button onclick="window.print()">Cetak / Simpan PDF</button><?php if (xlsx_tersedia()): ?><a class="alt" href="?<?= e(http_build_query(['jenis' => $jenis, 'tanggal' => $tanggal, 'bulan' => $bulan, 'ekspor' => 'xlsx'])) ?>">Unduh Excel</a><?php endif; ?></div>
+<div class="bar no-print"><button onclick="window.print()">Cetak / Simpan PDF</button><?php if (xlsx_tersedia()): ?><a class="alt" href="?<?= e(http_build_query(['jenis' => $jenis, 'tanggal' => $tanggal, 'dari' => $dari, 'sampai' => $sampai, 'bulan' => $bulan, 'ekspor' => 'xlsx'])) ?>">Unduh Excel</a><?php endif; ?></div>
 <h1>LAPORAN PENJUALAN <?= e(strtoupper(APP_NAME)) ?></h1>
 <p class="sub">Periode: <b><?= e($label) ?></b> (<?= e(ucfirst($jenis)) ?>) &nbsp;•&nbsp; Dicetak <?= e(tgl(date('Y-m-d H:i:s'))) ?> oleh <?= e($e['nama']) ?> &nbsp;•&nbsp; Hanya transaksi yang pembayarannya sudah dikonfirmasi</p>
 
-<h2>1. Rekap per tanggal</h2>
+<div class="ringkas">
+  <div>Total Penjualan Periode<b>Rp <?= $rupN($rekapTot['total']) ?></b></div>
+  <div>Total Modal (HPP)<b>Rp <?= $rupN($rekapTot['modal']) ?></b></div>
+  <div class="profit">Total Profit Periode<b>Rp <?= $rupN($rekapTot['profit']) ?></b> <small>margin <?= str_replace('.', ',', (string)$margin) ?>%</small></div>
+</div>
+
+<h2>1. Laporan penjualan &amp; profit per tanggal</h2>
 <table>
-  <thead><tr><th>No</th><th>Tanggal</th><th>Jumlah Transaksi</th><th>Produk Terjual</th><th>Tunai (Rp)</th><th>QRIS (Rp)</th><th>Total Pendapatan (Rp)</th></tr></thead>
+  <thead><tr><th>No</th><th>Tanggal</th><th>Jumlah Transaksi</th><th>Produk Terjual</th><th>Tunai (Rp)</th><th>QRIS (Rp)</th><th>Total Penjualan (Rp)</th><th>Modal / HPP (Rp)</th><th>Profit (Rp)</th></tr></thead>
   <tbody>
   <?php $no = 0; foreach ($rekap as $d => $r): $no++; ?>
-    <tr class="<?= $r['trx'] ? '' : 'kosong' ?>"><td class="c"><?= $no ?></td><td><?= e($namaHari($d)) ?></td><td class="n"><?= $r['trx'] ?></td><td class="n"><?= $r['qty'] ?></td><td class="n"><?= $rupN($r['tunai']) ?></td><td class="n"><?= $rupN($r['qris']) ?></td><td class="n"><?= $rupN($r['total']) ?></td></tr>
+    <tr class="<?= $r['trx'] ? '' : 'kosong' ?>"><td class="c"><?= $no ?></td><td><?= e($namaHari($d)) ?></td><td class="n"><?= $r['trx'] ?></td><td class="n"><?= $r['qty'] ?></td><td class="n"><?= $rupN($r['tunai']) ?></td><td class="n"><?= $rupN($r['qris']) ?></td><td class="n"><?= $rupN($r['total']) ?></td><td class="n"><?= $rupN($r['modal']) ?></td><td class="n"><?= $rupN($r['profit']) ?></td></tr>
   <?php endforeach; ?>
-  <tr class="tot"><td colspan="2" class="c">TOTAL</td><td class="n"><?= $rekapTot['trx'] ?></td><td class="n"><?= $rekapTot['qty'] ?></td><td class="n"><?= $rupN($rekapTot['tunai']) ?></td><td class="n"><?= $rupN($rekapTot['qris']) ?></td><td class="n"><?= $rupN($rekapTot['total']) ?></td></tr>
+  <tr class="tot"><td colspan="2" class="c">TOTAL</td><td class="n"><?= $rekapTot['trx'] ?></td><td class="n"><?= $rekapTot['qty'] ?></td><td class="n"><?= $rupN($rekapTot['tunai']) ?></td><td class="n"><?= $rupN($rekapTot['qris']) ?></td><td class="n"><?= $rupN($rekapTot['total']) ?></td><td class="n"><?= $rupN($rekapTot['modal']) ?></td><td class="n"><?= $rupN($rekapTot['profit']) ?></td></tr>
   </tbody>
 </table>
 
@@ -152,21 +175,39 @@ if (input('cetak') === '1') {
 </table>
 
 <h2>3. Produk terjual</h2>
-<table style="max-width:620px">
-  <thead><tr><th>No</th><th>Produk</th><th>Terjual</th><th>Pendapatan (Rp)</th></tr></thead>
+<table style="max-width:780px">
+  <thead><tr><th>No</th><th>Produk</th><th>Terjual</th><th>Penjualan (Rp)</th><th>Modal (Rp)</th><th>Profit (Rp)</th></tr></thead>
   <tbody>
-  <?php if (!$produk): ?><tr><td colspan="4" class="c">Tidak ada data.</td></tr><?php endif; ?>
-  <?php foreach ($produk as $i => $r): ?><tr><td class="c"><?= $i + 1 ?></td><td><?= e($r['nama_produk']) ?></td><td class="n"><?= (int)$r['qty'] ?></td><td class="n"><?= $rupN($r['omzet']) ?></td></tr><?php endforeach; ?>
-  <?php if ($produk): ?><tr class="tot"><td colspan="2" class="c">TOTAL</td><td class="n"><?= $terjual ?></td><td class="n"><?= $rupN(array_sum(array_column($produk, 'omzet'))) ?></td></tr><?php endif; ?>
+  <?php if (!$produk): ?><tr><td colspan="6" class="c">Tidak ada data.</td></tr><?php endif; ?>
+  <?php foreach ($produk as $i => $r): ?><tr><td class="c"><?= $i + 1 ?></td><td><?= e($r['nama_produk']) ?></td><td class="n"><?= (int)$r['qty'] ?></td><td class="n"><?= $rupN($r['omzet']) ?></td><td class="n"><?= $rupN($r['modal']) ?></td><td class="n"><?= $rupN($r['omzet'] - $r['modal']) ?></td></tr><?php endforeach; ?>
+  <?php if ($produk): ?><tr class="tot"><td colspan="2" class="c">TOTAL</td><td class="n"><?= $terjual ?></td><td class="n"><?= $rupN(array_sum(array_column($produk, 'omzet'))) ?></td><td class="n"><?= $rupN(array_sum(array_column($produk, 'modal'))) ?></td><td class="n"><?= $rupN(array_sum(array_column($produk, 'omzet')) - array_sum(array_column($produk, 'modal'))) ?></td></tr><?php endif; ?>
   </tbody>
 </table>
+
+<h2>4. Profit dari penjualan (periode <?= e($label) ?>)</h2>
+<table style="max-width:520px">
+  <tbody>
+    <tr><td>Total penjualan (<?= (int)$rekapTot['trx'] ?> transaksi)</td><td class="n">Rp <?= $rupN($rekapTot['total']) ?></td></tr>
+    <tr><td>Total modal / HPP</td><td class="n">Rp <?= $rupN($rekapTot['modal']) ?></td></tr>
+    <tr class="tot"><td>TOTAL PROFIT PERIODE</td><td class="n">Rp <?= $rupN($rekapTot['profit']) ?></td></tr>
+    <tr><td>Margin profit</td><td class="n"><?= str_replace('.', ',', (string)$margin) ?>%</td></tr>
+  </tbody>
+</table>
+<p class="sub" style="margin-top:4px">Profit = harga jual − modal (HPP) per produk, sesuai modal yang dicatat saat pesanan dibuat.</p>
+
+<div class="ttd"><div>
+  Pontianak, <?= e(tgl(date('Y-m-d'), 'd M Y')) ?><br>Mengetahui,
+  <div class="garis"></div>
+  <div class="nama">( ........................................ )</div>
+  <small>Admin / Penanggung jawab</small>
+</div></div>
 <script>if (location.search.indexOf('auto=1') > -1) setTimeout(function () { window.print(); }, 300);</script>
 </body></html>
 <?php
     exit;
 }
 
-// ---------- Grafik: per jam (harian) atau per hari (mingguan/bulanan) ----------
+// ---------- Grafik: per jam (harian) atau per hari (periode/bulanan) ----------
 $bars = [];
 if ($jenis === 'harian') {
     $map = array_column(q_all('SELECT HOUR(dibayar_at) h, SUM(total) t FROM orders WHERE dibayar_at >= ? AND dibayar_at < ? AND status <> "dibatalkan" GROUP BY h', $p), 't', 'h');
@@ -177,7 +218,7 @@ if ($jenis === 'harian') {
 }
 $maks = max(1, ...array_column($bars, 1));
 
-$qs = ['jenis' => $jenis, 'tanggal' => $tanggal, 'bulan' => $bulan];
+$qs = ['jenis' => $jenis, 'tanggal' => $tanggal, 'dari' => $dari, 'sampai' => $sampai, 'bulan' => $bulan];
 admin_top('laporan', 'Laporan Penjualan', 'chart-column',
     '<a class="btn no-print" target="_blank" rel="noopener" href="?' . e(http_build_query($qs + ['cetak' => 1, 'auto' => 1])) . '">' . icon('printer') . 'Cetak</a>'
   . '<a class="btn btn-primary no-print" href="?' . e(http_build_query($qs + ['ekspor' => 'xlsx'])) . '">' . icon('file-spreadsheet') . 'Unduh Excel</a>');
@@ -185,12 +226,14 @@ admin_top('laporan', 'Laporan Penjualan', 'chart-column',
 <section class="glass panel no-print">
   <form method="get" class="row gap wrap" id="periodeForm">
     <div class="tabs" style="margin:0">
-      <?php foreach (['harian' => 'Harian', 'mingguan' => 'Mingguan', 'bulanan' => 'Bulanan'] as $k => $lbl): ?>
+      <?php foreach (['harian' => 'Harian', 'periode' => 'Periode', 'bulanan' => 'Bulanan'] as $k => $lbl): ?>
         <label class="tab <?= $jenis === $k ? 'active' : '' ?>" style="cursor:pointer"><input type="radio" name="jenis" value="<?= $k ?>" <?= $jenis === $k ? 'checked' : '' ?> style="display:none"><?= $lbl ?></label>
       <?php endforeach; ?>
     </div>
-    <input class="input" type="date" name="tanggal" id="inTanggal" value="<?= e($tanggal) ?>" style="max-width:190px" max="<?= date('Y-m-d') ?>">
-    <input class="input" type="month" name="bulan" id="inBulan" value="<?= e($bulan) ?>" style="max-width:190px" max="<?= date('Y-m') ?>">
+    <label class="fld" id="gTanggal"><span>Pilih hari</span><input class="input" type="date" name="tanggal" value="<?= e($tanggal) ?>" max="<?= date('Y-m-d') ?>"></label>
+    <span class="row gap wrap" id="gPeriode"><label class="fld"><span>Dari tanggal</span><input class="input" type="date" name="dari" id="inDari" value="<?= e($dari) ?>" max="<?= date('Y-m-d') ?>"></label>
+    <label class="fld"><span>Sampai tanggal</span><input class="input" type="date" name="sampai" id="inSampai" value="<?= e($sampai) ?>" max="<?= date('Y-m-d') ?>"></label></span>
+    <label class="fld" id="gBulan"><span>Pilih bulan</span><input class="input" type="month" name="bulan" value="<?= e($bulan) ?>" max="<?= date('Y-m') ?>"></label>
     <button class="btn btn-primary"><?= icon('search') ?>Tampilkan Laporan</button>
   </form>
   <span class="hint" id="periodeHint"></span>
@@ -198,8 +241,9 @@ admin_top('laporan', 'Laporan Penjualan', 'chart-column',
 
 <div class="row between wrap" style="margin-bottom:.8rem"><h2 style="margin:0">Periode: <?= e($label) ?> <small class="muted">(<?= e(ucfirst($jenis)) ?>)</small></h2></div>
 
-<div class="stats">
+<div class="stats s5">
   <div class="stat glass accent"><div class="lbl"><?= icon('banknote') ?>Total pendapatan</div><div class="val" style="font-size:1.5rem"><?= e(rupiah($ring['omzet'])) ?></div><div class="sub">dari pembayaran terkonfirmasi</div></div>
+  <div class="stat glass"><div class="lbl"><?= icon('trending-up') ?>Total profit</div><div class="val" style="font-size:1.5rem;color:#6ee7a8"><?= e(rupiah($rekapTot['profit'])) ?></div><div class="sub">modal <?= e(rupiah($rekapTot['modal'])) ?> • margin <?= e(str_replace('.', ',', (string)$margin)) ?>%</div></div>
   <div class="stat glass"><div class="lbl"><?= icon('receipt') ?>Jumlah transaksi</div><div class="val"><?= (int)$ring['trx'] ?></div><div class="sub">rata-rata <?= e(rupiah($rata)) ?> / transaksi</div></div>
   <div class="stat glass"><div class="lbl"><?= icon('package') ?>Produk terjual</div><div class="val"><?= $terjual ?></div><div class="sub"><?= count($produk) ?> jenis produk</div></div>
   <div class="stat glass"><div class="lbl"><?= icon('wallet') ?>Tunai / QRIS</div><div class="val" style="font-size:1.35rem"><?= (int)($perMetode['tunai']['n'] ?? 0) ?> / <?= (int)($perMetode['qris']['n'] ?? 0) ?></div><div class="sub"><?= e(rupiah($perMetode['tunai']['t'] ?? 0)) ?> / <?= e(rupiah($perMetode['qris']['t'] ?? 0)) ?></div></div>
@@ -251,14 +295,20 @@ admin_top('laporan', 'Laporan Penjualan', 'chart-column',
 
 <script>
 (function () {
-  const f = document.getElementById('periodeForm'), tg = document.getElementById('inTanggal'), bl = document.getElementById('inBulan'), hint = document.getElementById('periodeHint');
+  const f = document.getElementById('periodeForm'), hint = document.getElementById('periodeHint');
+  const g = { harian: document.getElementById('gTanggal'), periode: document.getElementById('gPeriode'), bulanan: document.getElementById('gBulan') };
   function sync() {
     const j = f.querySelector('input[name=jenis]:checked').value;
-    tg.style.display = j === 'bulanan' ? 'none' : ''; bl.style.display = j === 'bulanan' ? '' : 'none';
-    hint.textContent = j === 'mingguan' ? 'Pilih tanggal mana saja — laporan mencakup minggu (Senin–Minggu) yang memuat tanggal tersebut.' : '';
+    // tiap jenis laporan hanya menampilkan pilihan tanggalnya sendiri; yang lain dinonaktifkan agar tidak ikut terkirim
+    for (const k in g) { const on = k === j; g[k].style.display = on ? '' : 'none'; g[k].querySelectorAll('input').forEach(i => i.disabled = !on); }
+    hint.textContent = j === 'periode' ? 'Pilih tanggal awal dan tanggal akhir (maksimal <?= LAPORAN_MAKS_HARI ?> hari).' : '';
     f.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.querySelector('input').checked));
   }
-  f.querySelectorAll('input[name=jenis]').forEach(r => r.addEventListener('change', () => { sync(); f.submit(); }));
+  f.querySelectorAll('input[name=jenis]').forEach(r => r.addEventListener('change', () => { sync(); if (r.value === 'periode') return; f.submit(); }));
+  f.querySelectorAll('input[type=date],input[type=month]').forEach(i => i.addEventListener('change', () => {
+    const d = document.getElementById('inDari'), s = document.getElementById('inSampai');
+    if (i === d || i === s) { if (d.value && s.value) f.submit(); } else f.submit();
+  }));
   sync();
 })();
 </script>

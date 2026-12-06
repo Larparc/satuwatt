@@ -109,3 +109,39 @@ html body .nav a:has(> .pill) { padding-right: .6rem; }
 }
 @keyframes navMasuk { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .menu-toggle .burger i, .sidebar { transition: none !important; } .sidebar.open .nav > * { animation: none !important; } }
+
+/* ---- Catatan pembayaran QRIS (kode QRIS hanya ada di kasir) — sengaja mencolok ---- */
+.qris-note{display:flex;gap:.7rem;align-items:flex-start;text-align:left;margin:.8rem 0;padding:.8rem 1rem;border-radius:12px;
+  background:rgba(255,196,64,.16);border:1.5px solid rgba(255,196,64,.75);color:#fff2c9;font-size:.95rem;line-height:1.45;
+  box-shadow:0 0 0 3px rgba(255,196,64,.10)}
+.qris-note.hidden{display:none}
+.qris-note svg{flex:none;width:22px;height:22px;margin-top:2px;color:#ffc440}
+.qris-note b{color:#fff;background:rgba(255,196,64,.30);padding:0 .25em;border-radius:4px}
+.qris-note u{text-decoration-color:#ffc440;text-decoration-thickness:2px;text-underline-offset:3px}
+.qris-note.big{font-size:1.08rem;padding:1rem 1.2rem}
+
+/* ---- Pilihan tanggal laporan: label di atas kolom ---- */
+.fld{display:flex;flex-direction:column;gap:.2rem;font-size:.78rem;color:var(--muted,#9aa3c7)}
+.fld .input{min-width:160px}
+
+/* ---- Laporan: 5 kartu ringkasan ---- */
+.stats.s5{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (max-width:1100px){.stats.s5{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:700px){.stats.s5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ---- Nomor pesanan terakhir di header customer (selalu terlihat) ---- */
+.pesanan-chip{display:inline-flex;align-items:center;gap:.5rem;padding:.35rem .8rem;border-radius:999px;text-decoration:none;color:#fff;
+  background:rgba(255,196,64,.16);border:1.5px solid rgba(255,196,64,.7);font-size:.9rem;white-space:nowrap}
+.pesanan-chip b{letter-spacing:.03em;color:var(--gold-soft,#ffe0a3)}
+.pesanan-chip .lbl{opacity:.75;font-size:.78rem}
+.pesanan-chip .stt{font-size:.75rem;padding:.05rem .5rem;border-radius:999px;background:rgba(255,255,255,.14)}
+.pesanan-chip.st-selesai{border-color:rgba(110,231,168,.8);background:rgba(110,231,168,.14)}
+.pesanan-chip.st-dibatalkan{border-color:rgba(255,120,120,.7);background:rgba(255,120,120,.12)}
+.pesanan-chip svg{width:16px;height:16px}
+@media (max-width:640px){.pesanan-chip .lbl{display:none}}
+
+/* ---- Ikon kalender/jam pada input tanggal: dibuat terang agar terlihat di tema gelap ---- */
+input[type=date],input[type=month],input[type=time]{color-scheme:dark}
+input[type=date]::-webkit-calendar-picker-indicator,input[type=month]::-webkit-calendar-picker-indicator,input[type=time]::-webkit-calendar-picker-indicator{
+  filter:invert(1) brightness(1.6);opacity:1;cursor:pointer;padding:4px;border-radius:6px}
+input[type=date]::-webkit-calendar-picker-indicator:hover,input[type=month]::-webkit-calendar-picker-indicator:hover{background:rgba(255,255,255,.16)}

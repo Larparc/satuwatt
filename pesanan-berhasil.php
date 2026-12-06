@@ -26,11 +26,14 @@ kiosk_top(false);
     <div class="order-no"><?= e($o['nomor']) ?></div>
     <?= status_badge($o['status']) ?>
 
+    <?php if ($o['status'] !== 'dibatalkan' && $o['metode'] === 'qris'): ?>
+    <div class="qris-note big mt"><?= icon('qr-code') ?><div><b>Pembayaran QRIS — kode ada di kasir.</b><br>Kode QRIS <u>tidak ditampilkan di layar ini</u>. <b>Datang ke kasir</b>, sebutkan nomor <b><?= e($o['nomor']) ?></b> / nama <b><?= e($o['atas_nama']) ?></b>, lalu scan kode QRIS yang diberikan kasir.</div></div>
+    <?php endif; ?>
     <?php if ($o['status'] !== 'dibatalkan'): ?>
     <div class="alert alert-info mt" style="text-align:left">
       <?= icon('hand-coins') ?>
       <div><b>Langkah selanjutnya:</b> menuju kasir dan sebutkan nama <b><?= e($o['atas_nama']) ?></b> untuk pembayaran <b><?= e(PAYMENT_METHODS[$o['metode']]) ?></b>.
-      Minuman diambil sendiri di bar, makanan akan diantar ke mejamu.</div>
+      Minuman diambil sendiri di bar, makanan akan diantar ke mejamu.<?php if (!empty($o['email'])): ?><br>Kami kabari lewat email <b><?= e($o['email']) ?></b> saat pesanan diproses dan selesai.<?php endif; ?></div>
     </div>
     <?php endif; ?>
 
@@ -50,11 +53,21 @@ kiosk_top(false);
           <button class="btn btn-lg btn-danger" data-danger data-confirm="Batalkan pesanan <?= e($o['nomor']) ?>? Pesanan tidak akan diproses." data-title="Batalkan pesanan" data-ok="Ya, batalkan"><?= icon('x-circle') ?>Batalkan Pesanan</button></form>
       <?php endif; ?>
     </div>
-    <p class="hint mt" id="autoReset">Layar kembali ke awal otomatis dalam <b id="cd"><?= (int)SUCCESS_AUTO_RESET_SECONDS ?></b> detik.</p>
+    <?php if (SUCCESS_AUTO_RESET_SECONDS > 0): ?><p class="hint mt" id="autoReset">Layar kembali ke awal otomatis dalam <b id="cd"><?= (int)SUCCESS_AUTO_RESET_SECONDS ?></b> detik. Nomor pesananmu tetap terlihat di bagian atas layar.</p>
+    <?php else: ?><p class="hint mt">Nomor pesananmu tetap terlihat di bagian atas layar. Status di halaman ini ikut berubah otomatis.</p><?php endif; ?>
   </section>
 </main>
 <script>
-(function(){var n=<?= (int)SUCCESS_AUTO_RESET_SECONDS ?>,el=document.getElementById('cd');
-setInterval(function(){n--;if(el)el.textContent=n;if(n<=0)location.href=<?= json_encode(url('reset.php')) ?>;},1000);})();
+(function(){
+<?php if (SUCCESS_AUTO_RESET_SECONDS > 0): ?>
+var n=<?= (int)SUCCESS_AUTO_RESET_SECONDS ?>,el=document.getElementById('cd');
+setInterval(function(){n--;if(el)el.textContent=n;if(n<=0)location.href=<?= json_encode(url('reset.php')) ?>;},1000);
+<?php endif; ?>
+// status ikut berubah (diproses → selesai) tanpa menghilangkan nomor pesanan
+var st=<?= json_encode($o['status']) ?>, api=<?= json_encode(url('api/status-pesanan.php')) ?>;
+if (st !== 'selesai' && st !== 'dibatalkan') setInterval(function(){
+  fetch(api,{credentials:'same-origin'}).then(function(r){return r.json();}).then(function(d){ if(d && d.ok && d.status!==st) location.reload(); }).catch(function(){});
+}, <?= (int)POLL_INTERVAL_MS ?>);
+})();
 </script>
 <?php html_foot();

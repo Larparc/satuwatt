@@ -11,15 +11,17 @@ if (is_post()) {
     $dari = input('dari') === 'riwayat' ? 'riwayat' : 'pesanan';
 
     if ($aksi === 'hapus_semua') {
-        $n = q('UPDATE orders SET dihapus = 1 WHERE status = "selesai" AND dihapus = 0')->rowCount();
-        flash('ok', $n . ' pesanan selesai dihapus dari daftar.');
-        redirect('admin/pesanan.php?status=selesai');
+        $tab = input('tab') === 'dibatalkan' ? 'dibatalkan' : 'selesai';
+        $n = q('UPDATE orders SET dihapus = 1 WHERE status = ? AND dihapus = 0', [$tab])->rowCount();
+        flash('ok', $n . ' pesanan ' . strtolower(ORDER_STATUS[$tab]) . ' dihapus dari daftar.');
+        redirect('admin/pesanan.php?status=' . $tab);
     }
     if ($aksi === 'hapus') {
+        $tabAsal = q_val('SELECT status FROM orders WHERE id = ?', [$id]) === 'dibatalkan' ? 'dibatalkan' : 'selesai';
         $err = order_hide($id);
         if ($err) { flash('error', $err); redirect('admin/pesanan.php?id=' . $id); }
         flash('ok', 'Pesanan dihapus dari daftar.');
-        redirect($dari === 'riwayat' ? 'admin/riwayat.php' : 'admin/pesanan.php?status=selesai');
+        redirect($dari === 'riwayat' ? 'admin/riwayat.php' : 'admin/pesanan.php?status=' . $tabAsal);
     }
     $err = match ($aksi) {
         'bayar'    => order_confirm_payment($id, $e['id']),
@@ -27,8 +29,10 @@ if (is_post()) {
         'batalkan' => order_cancel($id, $e['id']),
         default    => 'Aksi tidak dikenal.',
     };
+    $infoMail = null;
+    if (!$err && in_array($aksi, ['bayar', 'selesai'], true)) $infoMail = order_notify($id, $aksi === 'bayar' ? 'diproses' : 'selesai');
     if ($err) flash('error', $err);
-    else flash('ok', match ($aksi) { 'bayar' => 'Pembayaran dikonfirmasi. Pesanan sedang diproses.', 'selesai' => 'Pesanan ditandai selesai.', default => 'Pesanan dibatalkan.' });
+    else flash('ok', match ($aksi) { 'bayar' => 'Pembayaran dikonfirmasi. Pesanan sedang diproses.', 'selesai' => 'Pesanan ditandai selesai.', default => 'Pesanan dibatalkan.' } . ($infoMail ? ' ' . $infoMail : ''));
     redirect('admin/pesanan.php?id=' . $id . ($dari === 'riwayat' ? '&dari=riwayat' : ''));
 }
 
@@ -119,7 +123,7 @@ if ($id = (int)input('id')) {
 }
 
 // ---- Daftar (pesanan yang perlu ditindaklanjuti kasir) ----
-const TAB_PESANAN = ['menunggu_pembayaran', 'diproses', 'selesai'];
+const TAB_PESANAN = ['menunggu_pembayaran', 'diproses', 'selesai', 'dibatalkan'];
 $filter = in_array(input('status'), TAB_PESANAN, true) ? input('status') : 'menunggu_pembayaran';
 $counts = [];
 foreach (q_all('SELECT status, COUNT(*) n FROM orders WHERE dihapus = 0 GROUP BY status') as $r) $counts[$r['status']] = (int)$r['n'];
@@ -127,7 +131,7 @@ foreach (q_all('SELECT status, COUNT(*) n FROM orders WHERE dihapus = 0 GROUP BY
 $where = 'dihapus = 0 AND status = ?'; $params = [$filter];
 $q = input('q');
 if ($q !== '') { $where .= ' AND (nomor LIKE ? OR atas_nama LIKE ?)'; $params[] = "%$q%"; $params[] = "%$q%"; }
-$orders = q_all("SELECT * FROM orders WHERE $where ORDER BY " . ($filter === 'selesai' ? 'id DESC' : 'id ASC') . " LIMIT 100", $params);
+$orders = q_all("SELECT * FROM orders WHERE $where ORDER BY " . (in_array($filter, ['selesai', 'dibatalkan'], true) ? 'id DESC' : 'id ASC') . " LIMIT 100", $params);
 $sig = q_val('SELECT CONCAT(COALESCE(MAX(id),0), "-", COUNT(*), "-", COALESCE(SUM(status="menunggu_pembayaran"),0)) FROM orders');
 
 admin_top('pesanan', 'Display Pesanan Masuk', 'clipboard-list',
@@ -154,7 +158,7 @@ admin_top('pesanan', 'Display Pesanan Masuk', 'clipboard-list',
         <td><?= status_badge($o['status']) ?></td><td class="muted"><?= e(tgl($o['created_at'], 'd M, H:i')) ?></td>
         <td class="actions" onclick="event.stopPropagation()">
           <a class="btn btn-sm" href="?id=<?= $o['id'] ?>"><?= icon('eye') ?>Buka</a>
-          <?php if ($filter === 'selesai'): ?>
+          <?php if (in_array($filter, ['selesai', 'dibatalkan'], true)): ?>
             <form method="post" style="display:inline"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $o['id'] ?>"><input type="hidden" name="aksi" value="hapus">
               <button class="btn btn-sm btn-danger" data-danger data-confirm="Hapus pesanan <?= e($o['nomor']) ?> dari daftar kasir? Datanya tetap tersimpan untuk laporan penjualan." data-title="Hapus pesanan" data-ok="Ya, hapus"><?= icon('trash') ?>Hapus</button></form>
           <?php endif; ?>
@@ -162,9 +166,9 @@ admin_top('pesanan', 'Display Pesanan Masuk', 'clipboard-list',
     <?php endforeach; ?>
     </tbody></table></div>
   <?php endif; ?>
-  <?php if ($filter === 'selesai' && ($counts['selesai'] ?? 0) > 0): ?>
-    <form method="post" class="mt"><?= csrf_field() ?><input type="hidden" name="aksi" value="hapus_semua">
-      <button class="btn btn-danger" data-danger data-confirm="Hapus semua <?= (int)$counts['selesai'] ?> pesanan selesai dari daftar kasir? Datanya tetap tersimpan untuk laporan penjualan." data-title="Hapus semua pesanan selesai" data-ok="Ya, hapus semua"><?= icon('trash') ?>Hapus semua pesanan selesai</button></form>
+  <?php if (in_array($filter, ['selesai', 'dibatalkan'], true) && ($counts[$filter] ?? 0) > 0): ?>
+    <form method="post" class="mt"><?= csrf_field() ?><input type="hidden" name="aksi" value="hapus_semua"><input type="hidden" name="tab" value="<?= e($filter) ?>">
+      <button class="btn btn-danger" data-danger data-confirm="Hapus semua <?= (int)$counts[$filter] ?> pesanan <?= e(strtolower(ORDER_STATUS[$filter])) ?> dari daftar kasir? Datanya tetap tersimpan untuk laporan penjualan." data-title="Hapus semua pesanan <?= e(strtolower(ORDER_STATUS[$filter])) ?>" data-ok="Ya, hapus semua"><?= icon('trash') ?>Hapus semua pesanan selesai</button></form>
   <?php endif; ?>
 </section>
 <script>window.ORDER_SIG = <?= json_encode($sig) ?>; window.ORDER_MENUNGGU = <?= (int)($counts['menunggu_pembayaran'] ?? 0) ?>;</script>

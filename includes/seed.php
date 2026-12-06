@@ -108,8 +108,8 @@ function seed_all(): void
     $n = 0;
     foreach ($menu as $catNama => [$gkeys, $list]) {
         foreach ($list as [$nama, $harga, $desc, $ada]) {
-            q('INSERT INTO products (kode,category_id,nama,deskripsi,harga,foto,tersedia,dihapus,created_at) VALUES (?,?,?,?,?,NULL,?,0,?)',
-              [sprintf('PRD-%03d', ++$n), $catId[$catNama], $nama, $desc, $harga, $ada, $now]);
+            q('INSERT INTO products (kode,category_id,nama,deskripsi,harga,harga_modal,foto,tersedia,dihapus,created_at) VALUES (?,?,?,?,?,?,NULL,?,0,?)',
+              [sprintf('PRD-%03d', ++$n), $catId[$catNama], $nama, $desc, $harga, (int)(round($harga * 0.6 / 500) * 500), $ada, $now]);
             $pid = (int)db()->lastInsertId();
             foreach ($gkeys as $gk) q('INSERT INTO product_option_groups (product_id, group_id) VALUES (?,?)', [$pid, $gid[$gk]]);
         }
@@ -149,7 +149,7 @@ function seed_demo_orders(): void
             $total = 0;
             foreach ((array)array_rand($prods, mt_rand(1, 3)) as $pi) {
                 $p = $prods[$pi]; $qty = mt_rand(1, 2); $sub = $p['harga'] * $qty; $total += $sub;
-                q('INSERT INTO order_items (order_id,product_id,nama_produk,harga_satuan,qty,subtotal) VALUES (?,?,?,?,?,?)', [$oid, $p['id'], $p['nama'], $p['harga'], $qty, $sub]);
+                q('INSERT INTO order_items (order_id,product_id,nama_produk,harga_satuan,modal_satuan,qty,subtotal) VALUES (?,?,?,?,?,?,?)', [$oid, $p['id'], $p['nama'], $p['harga'], (int)(round($p['harga'] * 0.6 / 500) * 500), $qty, $sub]);
             }
             q('UPDATE orders SET total = ? WHERE id = ?', [$total, $oid]);
             foreach ([['menunggu_pembayaran', $created, null], ['diproses', $paid, $kasir], ['selesai', $done, $kasir]] as [$s, $t, $e]) {

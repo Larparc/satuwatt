@@ -20,7 +20,7 @@ body.lite .st-menunggu_pembayaran .icon, body.lite .welcome-logo .ring, body.lit
 body.lite .grad-text, body.lite .order-no,
 body.lite .chrome-top::after, body.lite .chrome-foot::before,
 body.lite .lp-ring, body.lite .lp-chip, body.lite .lp-orbit::before, body.lite .lp-orbit::after, body.lite .lp-pulse, body.lite .lp-scroll span::after,
-body.lite img.lp-hero-logo, body.lite img.lp-band-logo, body.lite .lp-track, body.lite .lp-foot::before,
+body.lite img.lp-hero-logo, body.lite img.lp-band-logo, body.lite .lp-track, body.lite .lp-foot::before { animation: none !important; }
 body.lite .lp-dust, body.lite [class*="lp-spark"], body.lite .lp-p { display: none; }
 
 /* efek melayang / miring saat hover */

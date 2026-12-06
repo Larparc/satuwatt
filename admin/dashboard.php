@@ -6,6 +6,11 @@ $e = require_page('dashboard');
 $today = date('Y-m-d');
 $adalahKasir = can('pesanan');
 
+// Daftar di dashboard hanya menampilkan satu hari (default hari ini). Pencarian nomor/nama mencari di SEMUA hari.
+$q = input('q');
+$tglPilih = preg_match('/^\d{4}-\d{2}-\d{2}$/', input('tanggal')) && strtotime(input('tanggal')) ? input('tanggal') : $today;
+$like = '%' . addcslashes($q, '%_\\') . '%';
+
 if ($adalahKasir) {
     // ---------- Dashboard Kasir: ringkasan pesanan ----------
     $cnt = fn(string $st) => (int)q_val('SELECT COUNT(*) FROM orders WHERE status = ? AND dihapus = 0', [$st]);
@@ -13,7 +18,9 @@ if ($adalahKasir) {
     $diproses = $cnt('diproses');
     $selesaiHariIni = (int)q_val('SELECT COUNT(*) FROM orders WHERE status = "selesai" AND dihapus = 0 AND DATE(selesai_at) = ?', [$today]);
     $batalHariIni   = (int)q_val('SELECT COUNT(*) FROM orders WHERE status = "dibatalkan" AND dihapus = 0 AND DATE(created_at) = ?', [$today]);
-    $terbaru = q_all('SELECT * FROM orders WHERE dihapus = 0 ORDER BY id DESC LIMIT 8');
+    $terbaru = $q !== ''
+        ? q_all('SELECT * FROM orders WHERE dihapus = 0 AND (nomor LIKE ? OR atas_nama LIKE ?) ORDER BY id DESC LIMIT 100', [$like, $like])
+        : q_all('SELECT * FROM orders WHERE dihapus = 0 AND DATE(created_at) = ? ORDER BY id DESC LIMIT 200', [$tglPilih]);
 } else {
     // ---------- Dashboard Admin: ringkasan penjualan & data master ----------
     $omzet = (int)q_val('SELECT COALESCE(SUM(total),0) FROM orders WHERE dibayar_at IS NOT NULL AND status <> "dibatalkan" AND DATE(dibayar_at) = ?', [$today]);
@@ -21,9 +28,19 @@ if ($adalahKasir) {
     $menuAktif = (int)q_val('SELECT COUNT(*) FROM products WHERE dihapus = 0');
     $habis = (int)q_val('SELECT COUNT(*) FROM products WHERE tersedia = 0 AND dihapus = 0');
     $karyawanAktif = (int)q_val('SELECT COUNT(*) FROM employees WHERE aktif = 1');
-    $terbaru = q_all('SELECT * FROM orders WHERE dibayar_at IS NOT NULL AND status <> "dibatalkan" ORDER BY dibayar_at DESC LIMIT 8');
+    $terbaru = $q !== ''
+        ? q_all('SELECT * FROM orders WHERE dibayar_at IS NOT NULL AND status <> "dibatalkan" AND (nomor LIKE ? OR atas_nama LIKE ?) ORDER BY dibayar_at DESC LIMIT 100', [$like, $like])
+        : q_all('SELECT * FROM orders WHERE dibayar_at IS NOT NULL AND status <> "dibatalkan" AND DATE(dibayar_at) = ? ORDER BY dibayar_at DESC LIMIT 200', [$tglPilih]);
 }
 
+$labelHari = $tglPilih === $today ? 'hari ini' : tgl($tglPilih, 'd M Y');
+$kotakCari = function (string $ph) use ($q, $tglPilih, $today): string {
+    return '<form method="get" class="row gap wrap" style="margin-bottom:1rem">'
+        . '<input class="input" name="q" value="' . e($q) . '" placeholder="' . e($ph) . '" style="flex:1;min-width:200px;max-width:340px">'
+        . '<input class="input" type="date" name="tanggal" value="' . e($tglPilih) . '" max="' . $today . '" style="max-width:170px" title="Tanggal" onchange="this.form.submit()">'
+        . '<button class="btn btn-primary">' . icon('search') . 'Cari</button>'
+        . (($q !== '' || $tglPilih !== $today) ? '<a class="btn" href="dashboard.php">' . icon('x') . 'Reset</a>' : '') . '</form>';
+};
 admin_top('dashboard', 'Dashboard', 'layout-dashboard');
 if ($adalahKasir): ?>
 <div class="stats">
@@ -34,8 +51,9 @@ if ($adalahKasir): ?>
 </div>
 
 <section class="glass panel">
-  <h2><?= icon('receipt') ?>Pesanan terbaru</h2>
-  <?php if (!$terbaru): ?><div class="empty"><?= icon('clipboard-list') ?><div>Belum ada pesanan.</div></div><?php else: ?>
+  <h2><?= icon('receipt') ?><?= $q !== '' ? 'Hasil pencarian “' . e($q) . '”' : 'Pesanan ' . e($labelHari) ?> <small class="muted">(<?= count($terbaru) ?>)</small></h2>
+  <?= $kotakCari('Cari nomor pesanan / nama…') ?>
+  <?php if (!$terbaru): ?><div class="empty"><?= icon('clipboard-list') ?><div><?= $q !== '' ? 'Pesanan tidak ditemukan.' : 'Belum ada pesanan ' . e($labelHari) . '.' ?></div></div><?php else: ?>
   <div class="tbl-wrap"><table class="tbl">
     <thead><tr><th>No. Pesanan</th><th>Atas Nama</th><th>Jenis</th><th>Bayar</th><th class="num">Total</th><th>Status</th><th>Waktu</th></tr></thead>
     <tbody>
@@ -62,8 +80,9 @@ if ($adalahKasir): ?>
 <?php endif; ?>
 
 <section class="glass panel">
-  <h2><?= icon('receipt') ?>Transaksi terbaru</h2>
-  <?php if (!$terbaru): ?><div class="empty"><?= icon('receipt') ?><div>Belum ada transaksi terkonfirmasi.</div></div><?php else: ?>
+  <h2><?= icon('receipt') ?><?= $q !== '' ? 'Hasil pencarian “' . e($q) . '”' : 'Transaksi ' . e($labelHari) ?> <small class="muted">(<?= count($terbaru) ?>)</small></h2>
+  <?= $kotakCari('Cari nomor pesanan / nama…') ?>
+  <?php if (!$terbaru): ?><div class="empty"><?= icon('receipt') ?><div><?= $q !== '' ? 'Transaksi tidak ditemukan.' : 'Belum ada transaksi terkonfirmasi ' . e($labelHari) . '.' ?></div></div><?php else: ?>
   <div class="tbl-wrap"><table class="tbl">
     <thead><tr><th>No. Pesanan</th><th>Atas Nama</th><th>Bayar</th><th class="num">Total</th><th>Waktu bayar</th><th></th></tr></thead>
     <tbody>

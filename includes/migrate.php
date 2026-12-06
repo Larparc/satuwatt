@@ -4,7 +4,7 @@
  * Dipakai supaya database yang sudah terlanjur dipasang versi lama ikut diperbarui
  * tanpa harus Pasang Ulang (data tetap utuh). Hanya dicek sekali per sesi browser.
  */
-const SCHEMA_VERSI = 3;
+const SCHEMA_VERSI = 5;
 
 function schema_migrate(): void
 {
@@ -27,6 +27,21 @@ function schema_migrate(): void
 
         // 3) penghitung nomor pesanan yang tidak pernah mundur
         q('CREATE TABLE IF NOT EXISTS order_counter (tanggal CHAR(6) NOT NULL PRIMARY KEY, terakhir INT NOT NULL DEFAULT 0) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+
+        // 4) email pelanggan (opsional) untuk notifikasi status pesanan
+        if (!$kolom('orders', 'email'))
+            q('ALTER TABLE orders ADD email VARCHAR(120) NULL AFTER atas_nama');
+
+        // 5) harga modal produk + salinan modal pada item pesanan (untuk laporan profit)
+        if (!$kolom('products', 'harga_modal')) {
+            q('ALTER TABLE products ADD harga_modal INT NOT NULL DEFAULT 0 AFTER harga');
+            // nilai awal ESTIMASI 60% dari harga jual (dibulatkan 500) — admin bisa mengubahnya di Data Menu
+            q('UPDATE products SET harga_modal = ROUND(harga * 0.6 / 500) * 500');
+        }
+        if (!$kolom('order_items', 'modal_satuan')) {
+            q('ALTER TABLE order_items ADD modal_satuan INT NOT NULL DEFAULT 0 AFTER harga_satuan');
+            q('UPDATE order_items oi JOIN products p ON p.id = oi.product_id SET oi.modal_satuan = p.harga_modal');
+        }
 
         $_SESSION['sw_schema'] = SCHEMA_VERSI;
     } catch (Throwable $ex) {

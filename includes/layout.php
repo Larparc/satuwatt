@@ -105,6 +105,14 @@ function kiosk_top(bool $showType = true, bool $beranda = false): void
   <div class="chrome-in">
     <?= chrome_brand(APP_TAGLINE, url('index.php')) ?>
     <div class="grow"></div>
+    <?php
+    // Nomor pesanan terakhir: tetap tampil di semua layar customer (tidak ikut hilang saat "pesan lagi" / pindah halaman)
+    $lastId = (int)($_SESSION['last_order_id'] ?? 0);
+    $lastO = ($lastId && basename($_SERVER['SCRIPT_NAME'] ?? '') !== 'pesanan-berhasil.php')
+        ? q_one('SELECT nomor, status FROM orders WHERE id = ? AND created_at >= ?', [$lastId, date('Y-m-d H:i:s', time() - PESANAN_TAMPIL_JAM * 3600)]) : null;
+    if ($lastO): ?>
+      <a class="pesanan-chip st-<?= e($lastO['status']) ?>" href="<?= e(url('pesanan-berhasil.php')) ?>" title="Lihat pesananmu"><?= icon('receipt') ?><span class="lbl">Pesanan kamu</span><b><?= e($lastO['nomor']) ?></b><span class="stt"><?= e(ORDER_STATUS[$lastO['status']] ?? '') ?></span></a>
+    <?php endif; ?>
     <?php if (!$beranda): /* di Beranda sendiri tidak perlu tombol kembali */ ?>
       <a class="btn btn-sm" href="<?= e(url('index.php')) ?>" title="Kembali ke Beranda"><?= icon('arrow-left') ?><span>Beranda</span></a>
     <?php endif; ?>

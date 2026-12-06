@@ -11,12 +11,15 @@ $cats = q_all('SELECT * FROM categories ORDER BY urutan');
 $groups = q_all('SELECT * FROM option_groups ORDER BY urutan, id');
 $selected = $p ? array_map('intval', array_column(q_all('SELECT group_id FROM product_option_groups WHERE product_id = ?', [$id]), 'group_id')) : [];
 $err = [];
-$f = $p ?: ['kode' => '', 'nama' => '', 'category_id' => $cats[0]['id'] ?? 0, 'deskripsi' => '', 'harga' => '', 'foto' => null, 'tersedia' => 1];
+$f = $p ?: ['kode' => '', 'nama' => '', 'category_id' => $cats[0]['id'] ?? 0, 'deskripsi' => '', 'harga' => '', 'harga_modal' => '', 'foto' => null, 'tersedia' => 1];
 
 if (is_post()) {
     csrf_check();
     $f['kode'] = strtoupper(input('kode')); $f['nama'] = input('nama'); $f['category_id'] = (int)input('category_id');
-    $f['deskripsi'] = input('deskripsi'); 
+    $f['deskripsi'] = input('deskripsi');
+    $f['harga_modal'] = preg_replace('/[^\d]/', '', input('harga_modal'));
+    if ($f['harga_modal'] === '') $f['harga_modal'] = '0';
+    if ((int)$f['harga_modal'] > 2147483647) $err[] = 'Harga modal terlalu besar.';
     
     // Bersihkan input harga: hapus titik, koma, spasi, dan karakter non-digit
     $harga_input = input('harga');
@@ -70,11 +73,11 @@ if (is_post()) {
     if (!$err) {
         $pdo = db(); $pdo->beginTransaction();
         if ($p) {
-            q('UPDATE products SET kode=?, category_id=?, nama=?, deskripsi=?, harga=?, foto=?, tersedia=? WHERE id=?',
-              [$f['kode'], $f['category_id'], $f['nama'], $f['deskripsi'] ?: null, (int)$f['harga'], $newFoto, $f['tersedia'], $id]);
+            q('UPDATE products SET kode=?, category_id=?, nama=?, deskripsi=?, harga=?, harga_modal=?, foto=?, tersedia=? WHERE id=?',
+              [$f['kode'], $f['category_id'], $f['nama'], $f['deskripsi'] ?: null, (int)$f['harga'], (int)$f['harga_modal'], $newFoto, $f['tersedia'], $id]);
         } else {
-            q('INSERT INTO products (kode, category_id, nama, deskripsi, harga, foto, tersedia, dihapus, created_at) VALUES (?,?,?,?,?,?,?,0,?)',
-              [$f['kode'], $f['category_id'], $f['nama'], $f['deskripsi'] ?: null, (int)$f['harga'], $newFoto, $f['tersedia'], date('Y-m-d H:i:s')]);
+            q('INSERT INTO products (kode, category_id, nama, deskripsi, harga, harga_modal, foto, tersedia, dihapus, created_at) VALUES (?,?,?,?,?,?,?,?,0,?)',
+              [$f['kode'], $f['category_id'], $f['nama'], $f['deskripsi'] ?: null, (int)$f['harga'], (int)$f['harga_modal'], $newFoto, $f['tersedia'], date('Y-m-d H:i:s')]);
             $id = (int)$pdo->lastInsertId();
         }
         q('DELETE FROM product_option_groups WHERE product_id = ?', [$id]);
@@ -99,6 +102,10 @@ admin_top('menu', $p ? 'Ubah Produk' : 'Tambah Produk', 'coffee', '<a class="btn
     <div class="field"><label>Harga (Rp) *</label>
       <input class="input" name="harga" id="hargaInput" inputmode="numeric" value="<?= e($f['harga']) ?>" placeholder="Contoh: 25000 atau 25.000" required>
       <span class="hint">Masukkan angka saja. Bisa pakai titik/koma sebagai pemisah ribuan (akan dihapus otomatis). Contoh: 25000, 25.000, atau 25,000</span>
+    </div>
+    <div class="field"><label>Harga modal / HPP (Rp)</label>
+      <input class="input" name="harga_modal" inputmode="numeric" value="<?= e($f['harga_modal']) ?>" placeholder="Contoh: 9000">
+      <span class="hint">Biaya pokok per porsi. Dipakai untuk menghitung <b>profit</b> di Laporan Penjualan (profit = harga jual − modal). Kosong = 0.</span>
     </div>
     <div class="field full"><label>Deskripsi singkat</label><textarea class="input" name="deskripsi" maxlength="500"><?= e($f['deskripsi']) ?></textarea></div>
     <div class="field"><label>Foto produk</label>
