@@ -157,4 +157,5 @@ function seed_demo_orders(): void
             }
         }
     }
+    member_hitung_ulang_poin();   // poin member dari pesanan contoh
 }

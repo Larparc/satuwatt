@@ -20,9 +20,9 @@ function member_verify(string $nama, string $kode): array
 
     if (strlen($digits) === 4) {
         if ($nama === '') return [null, 'Isi nama kamu, lalu 4 angka belakang nomor HP.'];
-        $m = q_one('SELECT * FROM members WHERE LOWER(nama) = LOWER(?) AND RIGHT(telepon, 4) = ? LIMIT 1', [$nama, $digits]);
+        $m = q_one('SELECT * FROM members WHERE LOWER(nama) = LOWER(?) AND RIGHT(telepon, 4) = ? AND aktif = 1 LIMIT 1', [$nama, $digits]);
     } elseif (strlen($digits) >= 9) {
-        $m = q_one('SELECT * FROM members WHERE telepon = ? LIMIT 1', [normalisasi_telepon($kode)]);
+        $m = q_one('SELECT * FROM members WHERE telepon = ? AND aktif = 1 LIMIT 1', [normalisasi_telepon($kode)]);
     } else {
         return [null, 'Isi nomor HP lengkap, atau tepat 4 angka belakang nomor HP.'];
     }
@@ -36,11 +36,52 @@ function member_register(string $nama, string $telepon): array
     $tel  = normalisasi_telepon($telepon);
     if (mb_strlen($nama) < 2) return [null, 'Nama minimal 2 karakter.'];
     if (!preg_match(MEMBER_PHONE_REGEX, $tel)) return [null, 'Format nomor telepon tidak valid. Contoh: 081234567890.'];
-    if (q_val('SELECT 1 FROM members WHERE telepon = ?', [$tel])) {
+    $ada = q_one('SELECT aktif FROM members WHERE telepon = ?', [$tel]);
+    if ($ada && !(int)$ada['aktif']) return [null, 'Nomor telepon tersebut terdaftar tetapi keanggotaannya sedang dinonaktifkan. Silakan hubungi kasir.'];
+    if ($ada) {
         return [null, 'Nomor telepon tersebut sudah terdaftar sebagai member. Gunakan opsi "Sudah Punya Member".'];
     }
     q('INSERT INTO members (nama, telepon, created_at) VALUES (?,?,?)', [mb_substr($nama, 0, 100), $tel, date('Y-m-d H:i:s')]);
     return [q_one('SELECT * FROM members WHERE id = ?', [db()->lastInsertId()]), null];
+}
+
+/** Poin yang didapat dari sebuah total belanja (1 poin per kelipatan POIN_PER_RUPIAH). */
+function poin_dari_total(int $total): int
+{
+    return POIN_PER_RUPIAH > 0 ? intdiv(max(0, $total), POIN_PER_RUPIAH) : 0;
+}
+
+/** Hitung ulang poin semua member dari pesanan SELESAI (dipakai migrasi & data contoh). */
+function member_hitung_ulang_poin(): void
+{
+    if (POIN_PER_RUPIAH <= 0) return;
+    q('UPDATE orders SET poin = FLOOR(total / ?) WHERE status = "selesai" AND member_id IS NOT NULL', [POIN_PER_RUPIAH]);
+    q('UPDATE members m SET m.poin = COALESCE((SELECT SUM(o.poin) FROM orders o WHERE o.member_id = m.id AND o.status = "selesai"), 0)');
+}
+
+/**
+ * Penanda member untuk kasir. $o = baris pesanan (butuh member_id & member_status).
+ *  - member BARU      -> biru menyala (highlight)
+ *  - member TERDAFTAR -> ungu tersendiri
+ *  - tanpa member     -> abu-abu
+ * $lengkap = true: kartu besar (halaman detail); false: lencana kecil (daftar).
+ */
+function member_badge(array $o, bool $lengkap = false): string
+{
+    if (empty($o['member_id'])) {
+        return $lengkap ? '<div class="mem-card mem-none">' . icon('user') . '<div><b>Tanpa member</b><small>Pelanggan tidak memakai member</small></div></div>'
+                        : '<span class="mem-chip mem-none">Tanpa member</span>';
+    }
+    $baru = ($o['member_status'] ?? '') === 'baru';
+    if (!$lengkap) {
+        return $baru ? '<span class="mem-chip mem-baru">' . icon('sparkles') . 'MEMBER BARU</span>'
+                     : '<span class="mem-chip mem-lama">' . icon('badge-check') . 'Member</span>';
+    }
+    $tel = isset($o['member_telepon']) ? mask_telepon((string)$o['member_telepon']) : '';
+    $poin = isset($o['member_poin']) ? ' • <b>' . number_format((int)$o['member_poin'], 0, ',', '.') . ' poin</b>' : '';
+    return '<div class="mem-card ' . ($baru ? 'mem-baru' : 'mem-lama') . '">' . icon($baru ? 'user-plus' : 'badge-check')
+        . '<div><span class="mem-tag">' . ($baru ? 'MEMBER BARU — baru mendaftar di pesanan ini' : 'MEMBER SUDAH TERDAFTAR') . '</span>'
+        . '<b>' . e($o['member_nama'] ?? '') . '</b><small>' . e($tel) . $poin . '</small></div></div>';
 }
 
 // ---------------- Pesanan ----------------
@@ -113,7 +154,7 @@ function order_create(string $atasNama, string $metode, string $email = ''): arr
 
 function order_get(int $id): ?array
 {
-    $o = q_one('SELECT o.*, m.nama AS member_nama, m.telepon AS member_telepon, e.nama AS kasir_nama
+    $o = q_one('SELECT o.*, m.nama AS member_nama, m.telepon AS member_telepon, m.poin AS member_poin, e.nama AS kasir_nama
                 FROM orders o LEFT JOIN members m ON m.id = o.member_id LEFT JOIN employees e ON e.id = o.dikonfirmasi_oleh
                 WHERE o.id = ?', [$id]);
     if (!$o) return null;
@@ -140,6 +181,12 @@ function order_complete(int $id, int $empId): ?string
     $n = q('UPDATE orders SET status = "selesai", selesai_at = ? WHERE id = ? AND status = "diproses"', [$now, $id])->rowCount();
     if (!$n) return 'Pesanan tidak bisa diselesaikan (pembayaran belum dikonfirmasi atau sudah selesai).';
     q('INSERT INTO order_status_log (order_id, status, employee_id, created_at) VALUES (?, "selesai", ?, ?)', [$id, $empId, $now]);
+    // poin member: diberikan sekali saat pesanan selesai (pesanan selesai tidak bisa dibatalkan, jadi tidak perlu ditarik kembali)
+    $o = q_one('SELECT member_id, total FROM orders WHERE id = ?', [$id]);
+    if ($o && $o['member_id'] && ($poin = poin_dari_total((int)$o['total'])) > 0) {
+        q('UPDATE orders SET poin = ? WHERE id = ?', [$poin, $id]);
+        q('UPDATE members SET poin = poin + ? WHERE id = ?', [$poin, $o['member_id']]);
+    }
     return null;
 }
 

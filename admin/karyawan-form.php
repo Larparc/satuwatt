@@ -60,7 +60,7 @@ admin_top('karyawan', $k ? 'Ubah Karyawan' : 'Tambah Karyawan', 'users', '<a cla
     <div class="field"><label>Telepon atau email</label><input class="input" name="kontak" maxlength="100" value="<?= e($f['kontak']) ?>"></div>
     <div class="field"><label>Hak akses *</label>
       <select class="input" name="peran"><?php foreach (ROLE_LABEL as $key => $lbl): ?><option value="<?= e($key) ?>" <?= $f['peran'] === $key ? 'selected' : '' ?>><?= e($lbl) ?></option><?php endforeach; ?></select>
-      <span class="hint">Admin Cafe: semua fitur. Kasir: dashboard, pesanan, dan data menu.</span></div>
+      <span class="hint">Admin Cafe: semua fitur. Kasir: dashboard, pesanan, riwayat, dan melihat data member.</span></div>
     <div class="field"><label>Status akun</label><label class="row gap" style="cursor:pointer;min-height:48px"><span class="switch"><input type="checkbox" name="aktif" <?= $f['aktif'] ? 'checked' : '' ?>><span></span></span>Akun aktif</label></div>
   </div>
   <div class="row gap mt"><button class="btn btn-primary btn-lg"><?= icon('check') ?>Simpan</button><a class="btn btn-lg" href="<?= e(url('admin/karyawan.php')) ?>">Batal</a></div>

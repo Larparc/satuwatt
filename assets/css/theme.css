@@ -145,3 +145,24 @@ input[type=date],input[type=month],input[type=time]{color-scheme:dark}
 input[type=date]::-webkit-calendar-picker-indicator,input[type=month]::-webkit-calendar-picker-indicator,input[type=time]::-webkit-calendar-picker-indicator{
   filter:invert(1) brightness(1.6);opacity:1;cursor:pointer;padding:4px;border-radius:6px}
 input[type=date]::-webkit-calendar-picker-indicator:hover,input[type=month]::-webkit-calendar-picker-indicator:hover{background:rgba(255,255,255,.16)}
+
+/* ---------- Penanda member di panel kasir (member BARU = biru menyala, member LAMA = ungu, tanpa member = abu) ---------- */
+.mem-chip { display: inline-flex; align-items: center; gap: .35rem; padding: .22rem .7rem; border-radius: 99px; font-size: .8rem; font-weight: 700; border: 1px solid transparent; white-space: nowrap; }
+.mem-chip .icon { width: 1em; height: 1em; }
+.mem-baru.mem-chip { background: #1d8cff; color: #fff; border-color: #7cc0ff; letter-spacing: .03em; box-shadow: 0 0 0 3px rgba(29, 140, 255, .28), 0 4px 14px rgba(29, 140, 255, .5); }
+.mem-lama.mem-chip { background: rgba(167, 139, 250, .18); color: #ddd2ff; border-color: rgba(167, 139, 250, .55); }
+.mem-none.mem-chip { background: transparent; color: var(--muted); border-color: var(--line); font-weight: 500; }
+.mem-card { display: flex; gap: .85rem; align-items: center; padding: .85rem 1rem; border-radius: 16px; margin-bottom: 1rem; border: 1px solid var(--line); }
+.mem-card > .icon { width: 30px; height: 30px; flex: none; }
+.mem-card b { display: block; font-size: 1.1rem; }
+.mem-card small { display: block; opacity: .9; }
+.mem-card .mem-tag { display: inline-block; font-size: .72rem; font-weight: 800; letter-spacing: .06em; padding: .12rem .55rem; border-radius: 99px; margin-bottom: .25rem; }
+.mem-card.mem-baru { background: linear-gradient(135deg, #1565d8, #1d8cff); color: #fff; border-color: #8fcaff; box-shadow: 0 0 0 4px rgba(29, 140, 255, .25), 0 10px 32px rgba(29, 140, 255, .45); }
+.mem-card.mem-baru .mem-tag { background: #fff; color: #0b57c8; }
+.mem-card.mem-lama { background: rgba(167, 139, 250, .14); color: #ece6ff; border-color: rgba(167, 139, 250, .6); }
+.mem-card.mem-lama .mem-tag { background: rgba(167, 139, 250, .3); color: #f3efff; }
+.mem-card.mem-lama > .icon { color: #c4b5fd; }
+.mem-card.mem-none { background: var(--glass); color: var(--muted); }
+.poin-pill { display: inline-flex; align-items: center; gap: .3rem; font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; }
+.laba-pos { color: #6ee7a8; } .laba-neg { color: var(--danger); }
+.rumus { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .9rem; background: var(--glass); border: 1px dashed var(--line); border-radius: 12px; padding: .6rem .9rem; }

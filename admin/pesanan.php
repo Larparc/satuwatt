@@ -100,12 +100,12 @@ if ($id = (int)input('id')) {
       <div>
         <section class="glass panel">
           <h2><?= icon('user') ?>Informasi</h2>
+          <?= member_badge($o, true) ?>
           <dl class="kv">
             <dt>Status</dt><dd><?= status_badge($o['status']) ?></dd>
             <dt>Atas nama</dt><dd><?= e($o['atas_nama']) ?></dd>
             <dt>Jenis</dt><dd><?= e(ORDER_TYPES[$o['jenis']]) ?></dd>
             <dt>Pembayaran</dt><dd><?= e(PAYMENT_METHODS[$o['metode']]) ?></dd>
-            <dt>Member</dt><dd><?php if ($o['member_id']): ?><?= e($o['member_nama']) ?><br><small class="muted"><?= e($o['member_status'] === 'baru' ? 'Member baru' : 'Member terverifikasi') ?> • <?= e(mask_telepon($o['member_telepon'])) ?></small><?php else: ?><span class="muted">Tanpa member</span><?php endif; ?></dd>
             <dt>Dibuat</dt><dd><?= e(tgl($o['created_at'])) ?></dd>
             <?php if ($o['dibayar_at']): ?><dt>Dibayar</dt><dd><?= e(tgl($o['dibayar_at'])) ?><br><small class="muted">oleh <?= e($o['kasir_nama'] ?? '-') ?></small></dd><?php endif; ?>
             <?php if ($o['selesai_at']): ?><dt>Selesai</dt><dd><?= e(tgl($o['selesai_at'])) ?></dd><?php endif; ?>
@@ -153,7 +153,7 @@ admin_top('pesanan', 'Display Pesanan Masuk', 'clipboard-list',
     <?php foreach ($orders as $o): ?>
       <tr onclick="location.href='?id=<?= $o['id'] ?>'" style="cursor:pointer">
         <td><b><?= e($o['nomor']) ?></b></td><td><?= e($o['atas_nama']) ?></td><td><?= e(ORDER_TYPES[$o['jenis']]) ?></td>
-        <td><?= $o['member_id'] ? '<span class="badge badge-ok">' . icon('badge-check') . 'Member</span>' : '<span class="muted">—</span>' ?></td>
+        <td><?= member_badge($o) ?></td>
         <td><?= e(PAYMENT_METHODS[$o['metode']]) ?></td><td class="num"><?= e(rupiah($o['total'])) ?></td>
         <td><?= status_badge($o['status']) ?></td><td class="muted"><?= e(tgl($o['created_at'], 'd M, H:i')) ?></td>
         <td class="actions" onclick="event.stopPropagation()">

@@ -78,6 +78,54 @@ $hariID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 $margin = $rekapTot['total'] > 0 ? round($rekapTot['profit'] / $rekapTot['total'] * 100, 1) : 0;
 $namaHari = fn(string $d) => $hariID[(int)date('w', strtotime($d))] . ', ' . tgl($d, 'd M Y');
 
+// ---------- Lembar pengesahan (kota, tanggal, tanda tangan) untuk dokumen cadangan ----------
+/**
+ * Validasi isian lembar pengesahan.
+ *  - kota          : wajib, 2–50 karakter, huruf/spasi/titik/tanda hubung
+ *  - tanggal       : wajib, tanggal valid, tidak di masa depan, dan tidak lebih awal dari akhir periode laporan
+ *                    (laporan tidak boleh disahkan sebelum periodenya berakhir)
+ *  - penandatangan : wajib (nama di bawah garis tanda tangan), 3–60 karakter, huruf/spasi/titik/koma/tanda hubung
+ *  - jabatan       : wajib, 2–50 karakter
+ * @return array [data, daftarError]
+ */
+function pengesahan_validasi(array $in, string $hariAkhirPeriode): array
+{
+    $err = [];
+    $kota = trim(preg_replace('/\s+/u', ' ', (string)($in['kota'] ?? '')));
+    $tgl  = trim((string)($in['tgl_ttd'] ?? ''));
+    $nama = trim(preg_replace('/\s+/u', ' ', (string)($in['penandatangan'] ?? '')));
+    $jab  = trim(preg_replace('/\s+/u', ' ', (string)($in['jabatan'] ?? '')));
+
+    if ($kota === '') $err[] = 'Kota wajib diisi.';
+    elseif (!preg_match('/^\p{L}[\p{L} .\-]{1,49}$/u', $kota)) $err[] = 'Kota hanya boleh berisi huruf (2–50 karakter). Contoh: Pontianak.';
+
+    $dt = DateTime::createFromFormat('!Y-m-d', $tgl);
+    if ($tgl === '') $err[] = 'Tanggal pengesahan wajib diisi.';
+    elseif (!$dt || $dt->format('Y-m-d') !== $tgl) $err[] = 'Tanggal pengesahan tidak valid.';
+    elseif ($tgl > date('Y-m-d')) $err[] = 'Tanggal pengesahan tidak boleh lebih dari hari ini.';
+    elseif ($tgl < min($hariAkhirPeriode, date('Y-m-d'))) $err[] = 'Tanggal pengesahan tidak boleh sebelum akhir periode laporan (' . tgl($hariAkhirPeriode, 'd M Y') . ').';
+
+    if ($nama === '') $err[] = 'Nama penandatangan wajib diisi (untuk tanda tangan / pengesahan).';
+    elseif (!preg_match('/^\p{L}[\p{L} .,\-\']{2,59}$/u', $nama)) $err[] = 'Nama penandatangan hanya boleh berisi huruf (3–60 karakter).';
+
+    if ($jab === '') $err[] = 'Jabatan penandatangan wajib diisi.';
+    elseif (mb_strlen($jab) < 2 || mb_strlen($jab) > 50) $err[] = 'Jabatan 2–50 karakter.';
+
+    return [['kota' => $kota, 'tgl' => $tgl, 'nama' => $nama, 'jabatan' => $jab], $err];
+}
+$qs = ['jenis' => $jenis, 'tanggal' => $tanggal, 'dari' => $dari, 'sampai' => $sampai, 'bulan' => $bulan];
+$hariAkhir = date('Y-m-d', $akhir - 86400);
+$ttd = null;
+$adaTtd = input('kota') !== '' || input('tgl_ttd') !== '' || input('penandatangan') !== '';
+if (input('cetak') === '1' || (in_array(input('ekspor'), ['xlsx', 'csv'], true) && $adaTtd)) {
+    [$ttd, $ttdErr] = pengesahan_validasi($_GET, $hariAkhir);
+    if ($ttdErr) {
+        foreach ($ttdErr as $m) flash('error', $m);
+        redirect('admin/laporan.php?' . http_build_query($qs + ['pengesahan' => 1, 'kota' => input('kota'), 'tgl_ttd' => input('tgl_ttd'), 'penandatangan' => input('penandatangan'), 'jabatan' => input('jabatan')]));
+    }
+}
+$barisTtd = fn() => $ttd ? [[], [['LEMBAR PENGESAHAN', X_TOTALTEKS]], ['Laporan penjualan periode ' . $label . ' ini disahkan sebagai dokumen cadangan.'], [], [$ttd['kota'] . ', ' . tgl($ttd['tgl'], 'd M Y')], ['Mengetahui,'], [], [], [], ['( ' . $ttd['nama'] . ' )'], [$ttd['jabatan']]] : [];
+
 // ---------- Unduh Excel (.xlsx) ----------
 if (input('ekspor') === 'xlsx' && xlsx_tersedia()) {
     $judul = [[['LAPORAN PENJUALAN ' . strtoupper(APP_NAME), X_JUDUL]], [['Periode: ' . $label . ' (' . ucfirst($jenis) . ')', X_CATATAN]], [['Dicetak: ' . tgl(date('Y-m-d H:i:s')) . ' oleh ' . $e['nama'], X_CATATAN]], []];
@@ -85,6 +133,8 @@ if (input('ekspor') === 'xlsx' && xlsx_tersedia()) {
     $r1 = $judul; $r1[] = [['Tanggal', X_HEAD], ['Jumlah Transaksi', X_HEAD], ['Produk Terjual', X_HEAD], ['Tunai (Rp)', X_HEAD], ['QRIS (Rp)', X_HEAD], ['Total Penjualan (Rp)', X_HEAD], ['Modal / HPP (Rp)', X_HEAD], ['Profit (Rp)', X_HEAD]];
     foreach ($rekap as $d => $r) $r1[] = [[$namaHari($d), X_TEKS], $r['trx'], $r['qty'], $r['tunai'], $r['qris'], $r['total'], $r['modal'], $r['profit']];
     $r1[] = [['TOTAL', X_TOTALTEKS], [$rekapTot['trx'], X_TOTAL], [$rekapTot['qty'], X_TOTAL], [$rekapTot['tunai'], X_TOTAL], [$rekapTot['qris'], X_TOTAL], [$rekapTot['total'], X_TOTAL], [$rekapTot['modal'], X_TOTAL], [$rekapTot['profit'], X_TOTAL]];
+
+    foreach ($barisTtd() as $b) $r1[] = $b;
 
     $r2 = $judul; $r2[] = [['Tanggal', X_HEAD], ['Waktu Bayar', X_HEAD], ['No. Pesanan', X_HEAD], ['Atas Nama', X_HEAD], ['Jenis', X_HEAD], ['Member', X_HEAD], ['Produk', X_HEAD], ['Jml', X_HEAD], ['Metode', X_HEAD], ['Total (Rp)', X_HEAD]];
     foreach ($transaksi as $o) $r2[] = [substr($o['dibayar_at'], 0, 10), substr($o['dibayar_at'], 11, 5), $o['nomor'], $o['atas_nama'], ORDER_TYPES[$o['jenis']], $o['member_nama'] ?? '-', $produkTeks($o), $qtyOrder($o), PAYMENT_METHODS[$o['metode']], (int)$o['total']];
@@ -136,6 +186,7 @@ if (input('cetak') === '1') {
   .kosong td { color: #888; }
   .ringkas { display: flex; gap: 10px; margin: 0 0 8px; } .ringkas div { flex: 1; border: 1px solid #777; padding: 6px 10px; } .ringkas b { display: block; font-size: 15px; }
   .ringkas .profit { background: #e8f5e9; border-color: #2e7d32; }
+  .pengesahan { break-inside: avoid; margin-top: 22px; } .pengesahan h2 { text-align: center; font-size: 14px; letter-spacing: .08em; text-decoration: underline; }
   .ttd { display: flex; justify-content: flex-end; margin-top: 26px; break-inside: avoid; }
   .ttd div { width: 240px; text-align: center; } .ttd .garis { height: 70px; } .ttd .nama { border-top: 1px solid #111; padding-top: 3px; font-weight: 700; }
   @media print { .bar { display: none; } body { padding: 0; } }
@@ -195,12 +246,16 @@ if (input('cetak') === '1') {
 </table>
 <p class="sub" style="margin-top:4px">Profit = harga jual − modal (HPP) per produk, sesuai modal yang dicatat saat pesanan dibuat.</p>
 
-<div class="ttd"><div>
-  Pontianak, <?= e(tgl(date('Y-m-d'), 'd M Y')) ?><br>Mengetahui,
-  <div class="garis"></div>
-  <div class="nama">( ........................................ )</div>
-  <small>Admin / Penanggung jawab</small>
-</div></div>
+<div class="pengesahan">
+  <h2>LEMBAR PENGESAHAN</h2>
+  <p>Laporan penjualan <?= e(APP_NAME) ?> periode <b><?= e($label) ?></b> (<?= e(ucfirst($jenis)) ?>) ini dibuat berdasarkan catatan sistem dan disahkan sebagai dokumen cadangan (arsip).</p>
+  <div class="ttd"><div>
+    <?= e($ttd['kota']) ?>, <?= e(tgl($ttd['tgl'], 'd M Y')) ?><br>Mengetahui,
+    <div class="garis"></div>
+    <div class="nama">( <?= e($ttd['nama']) ?> )</div>
+    <small><?= e($ttd['jabatan']) ?></small>
+  </div></div>
+</div>
 <script>if (location.search.indexOf('auto=1') > -1) setTimeout(function () { window.print(); }, 300);</script>
 </body></html>
 <?php
@@ -218,9 +273,8 @@ if ($jenis === 'harian') {
 }
 $maks = max(1, ...array_column($bars, 1));
 
-$qs = ['jenis' => $jenis, 'tanggal' => $tanggal, 'dari' => $dari, 'sampai' => $sampai, 'bulan' => $bulan];
 admin_top('laporan', 'Laporan Penjualan', 'chart-column',
-    '<a class="btn no-print" target="_blank" rel="noopener" href="?' . e(http_build_query($qs + ['cetak' => 1, 'auto' => 1])) . '">' . icon('printer') . 'Cetak</a>'
+    '<button type="button" class="btn no-print" data-open="pengesahanModal">' . icon('printer') . 'Cetak / Cadangan</button>'
   . '<a class="btn btn-primary no-print" href="?' . e(http_build_query($qs + ['ekspor' => 'xlsx'])) . '">' . icon('file-spreadsheet') . 'Unduh Excel</a>');
 ?>
 <section class="glass panel no-print">
@@ -293,6 +347,48 @@ admin_top('laporan', 'Laporan Penjualan', 'chart-column',
   </section>
 </div>
 
+<?php $vTtd = ['kota' => input('kota', 'Pontianak'), 'tgl' => input('tgl_ttd', date('Y-m-d')), 'nama' => input('penandatangan', $e['nama']), 'jab' => input('jabatan', ROLE_LABEL[$e['peran']] ?? 'Admin')]; ?>
+<div class="modal-back" id="pengesahanModal"><div class="modal glass">
+  <h2><?= icon('printer') ?>Lembar Pengesahan (dokumen cadangan)</h2>
+  <p class="muted">Periode <b><?= e($label) ?></b>. Lengkapi kota, tanggal, dan penandatangan sebelum dokumen dicetak / diunduh.</p>
+  <div id="ttdError" class="alert alert-error hidden"></div>
+  <form method="get" id="ttdForm" autocomplete="off" novalidate>
+    <?php foreach ($qs as $k => $v): ?><input type="hidden" name="<?= e($k) ?>" value="<?= e($v) ?>"><?php endforeach; ?>
+    <div class="form-grid">
+      <div class="field"><label>Kota *</label><input class="input" name="kota" maxlength="50" value="<?= e($vTtd['kota']) ?>" placeholder="Pontianak"></div>
+      <div class="field"><label>Tanggal pengesahan *</label><input class="input" type="date" name="tgl_ttd" value="<?= e($vTtd['tgl']) ?>" min="<?= e(min($hariAkhir, date('Y-m-d'))) ?>" max="<?= date('Y-m-d') ?>"></div>
+      <div class="field"><label>Nama penandatangan *</label><input class="input" name="penandatangan" maxlength="60" value="<?= e($vTtd['nama']) ?>"></div>
+      <div class="field"><label>Jabatan *</label><input class="input" name="jabatan" maxlength="50" value="<?= e($vTtd['jab']) ?>"></div>
+    </div>
+    <span class="hint">Tanggal tidak boleh sebelum akhir periode laporan dan tidak boleh melewati hari ini. Tanda tangan dibubuhkan di atas nama setelah dicetak.</span>
+    <div class="modal-actions" style="flex-wrap:wrap">
+      <button type="button" class="btn" data-close>Batal</button>
+      <?php if (xlsx_tersedia()): ?><button class="btn" name="ekspor" value="xlsx"><?= icon('file-spreadsheet') ?>Unduh Excel</button><?php endif; ?>
+      <button class="btn btn-primary" name="cetak" value="1" formtarget="_blank"><?= icon('printer') ?>Cetak / Simpan PDF</button>
+      <input type="hidden" name="auto" value="1" disabled>
+    </div>
+  </form>
+</div></div>
+<script>
+(function () {
+  const tf = document.getElementById('ttdForm'), box = document.getElementById('ttdError');
+  tf.addEventListener('submit', ev => {
+    const v = n => tf.elements[n].value.replace(/\s+/g, ' ').trim(), er = [], today = new Date().toISOString().slice(0, 10);
+    const min = tf.elements.tgl_ttd.min;
+    if (!v('kota')) er.push('Kota wajib diisi.'); else if (!/^\p{L}[\p{L} .\-]{1,49}$/u.test(v('kota'))) er.push('Kota hanya boleh berisi huruf. Contoh: Pontianak.');
+    if (!v('tgl_ttd')) er.push('Tanggal pengesahan wajib diisi.');
+    else if (v('tgl_ttd') > today) er.push('Tanggal pengesahan tidak boleh lebih dari hari ini.');
+    else if (v('tgl_ttd') < min) er.push('Tanggal pengesahan tidak boleh sebelum akhir periode laporan.');
+    if (!v('penandatangan')) er.push('Nama penandatangan wajib diisi.'); else if (!/^\p{L}[\p{L} .,\-']{2,59}$/u.test(v('penandatangan'))) er.push('Nama penandatangan hanya boleh berisi huruf.');
+    if (v('jabatan').length < 2) er.push('Jabatan wajib diisi.');
+    if (er.length) { ev.preventDefault(); box.classList.remove('hidden'); box.innerHTML = ''; er.forEach(m => { const d = document.createElement('div'); d.textContent = m; box.appendChild(d); }); return; }
+    box.classList.add('hidden');
+    // cetak: hidupkan auto=1 agar dialog cetak terbuka otomatis
+    tf.elements.auto.disabled = !(ev.submitter && ev.submitter.name === 'cetak');
+  });
+  <?php if (input('pengesahan') === '1'): ?>SW.open('pengesahanModal');<?php endif; ?>
+})();
+</script>
 <script>
 (function () {
   const f = document.getElementById('periodeForm'), hint = document.getElementById('periodeHint');

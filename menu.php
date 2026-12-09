@@ -14,14 +14,15 @@ html_head('Menu', 'kiosk');
 kiosk_top();
 ?>
 <main class="kiosk-main">
+  <?php $firstCat = null; foreach ($data['categories'] as $cat) if (!empty($byCat[$cat['id']])) { $firstCat = (int)$cat['id']; break; } ?>
   <nav class="cat-tabs" id="catTabs">
     <?php foreach ($data['categories'] as $i => $cat): if (empty($byCat[$cat['id']])) continue; ?>
-      <button type="button" class="cat-tab <?= $i === 0 ? 'active' : '' ?>" data-cat="<?= (int)$cat['id'] ?>"><?= icon($cat['ikon']) ?><?= e($cat['nama']) ?></button>
+      <button type="button" class="cat-tab <?= (int)$cat['id'] === $firstCat ? 'active' : '' ?>" data-cat="<?= (int)$cat['id'] ?>"><?= icon($cat['ikon']) ?><?= e($cat['nama']) ?></button>
     <?php endforeach; ?>
   </nav>
 
   <?php foreach ($data['categories'] as $i => $cat): if (empty($byCat[$cat['id']])) continue; ?>
-    <section class="product-grid cat-section <?= $i === 0 ? '' : 'hidden' ?>" data-cat="<?= (int)$cat['id'] ?>">
+    <section class="product-grid cat-section <?= (int)$cat['id'] === $firstCat ? '' : 'hidden' ?>" data-cat="<?= (int)$cat['id'] ?>">
       <?php foreach ($byCat[$cat['id']] as $p): ?>
         <button type="button" class="product glass <?= $p['tersedia'] ? '' : 'habis' ?>" data-id="<?= (int)$p['id'] ?>" <?= $p['tersedia'] ? '' : 'disabled' ?>>
           <?php if (!$p['tersedia']): ?><span class="badge badge-off sold"><?= icon('circle-alert') ?>Habis</span><?php endif; ?>

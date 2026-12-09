@@ -104,9 +104,10 @@ admin_top('menu', $p ? 'Ubah Produk' : 'Tambah Produk', 'coffee', '<a class="btn
       <span class="hint">Masukkan angka saja. Bisa pakai titik/koma sebagai pemisah ribuan (akan dihapus otomatis). Contoh: 25000, 25.000, atau 25,000</span>
     </div>
     <div class="field"><label>Harga modal / HPP (Rp)</label>
-      <input class="input" name="harga_modal" inputmode="numeric" value="<?= e($f['harga_modal']) ?>" placeholder="Contoh: 9000">
+      <input class="input" name="harga_modal" id="modalInput" inputmode="numeric" value="<?= e($f['harga_modal']) ?>" placeholder="Contoh: 9000">
       <span class="hint">Biaya pokok per porsi. Dipakai untuk menghitung <b>profit</b> di Laporan Penjualan (profit = harga jual − modal). Kosong = 0.</span>
     </div>
+    <div class="field full"><div class="rumus" id="profitBox">Profit per porsi = Harga jual − Modal<br><b id="profitTeks">Isi harga jual dan modal untuk melihat profit.</b></div></div>
     <div class="field full"><label>Deskripsi singkat</label><textarea class="input" name="deskripsi" maxlength="500"><?= e($f['deskripsi']) ?></textarea></div>
     <div class="field"><label>Foto produk</label>
       <?php if (!empty($f['foto'])): ?><div class="thumb-sm" style="width:90px;height:90px"><?= foto_produk($f, 'thumb') ?></div><label class="check hint"><input type="checkbox" name="hapus_foto"> Hapus foto</label><?php endif; ?>
@@ -145,6 +146,19 @@ admin_top('menu', $p ? 'Ubah Produk' : 'Tambah Produk', 'coffee', '<a class="btn
   input.closest('form').addEventListener('submit', function(e) {
     input.value = input.value.replace(/\D/g, '');
   });
+
+  // Hitung profit per porsi langsung saat mengetik (harga jual − modal)
+  const modal = document.getElementById('modalInput'), teks = document.getElementById('profitTeks');
+  const num = el => parseInt((el.value || '').replace(/\D/g, '') || '0', 10);
+  const rp = n => (n < 0 ? '−' : '') + 'Rp ' + Math.abs(n).toLocaleString('id-ID');
+  function hitung() {
+    const h = num(input), m = num(modal);
+    if (!h) { teks.textContent = 'Isi harga jual dan modal untuk melihat profit.'; teks.className = ''; return; }
+    const laba = h - m;
+    teks.textContent = rp(h) + ' − ' + rp(m) + ' = ' + rp(laba) + ' (margin ' + Math.round(laba / h * 100) + '%)' + (laba < 0 ? ' — RUGI per porsi!' : '');
+    teks.className = laba < 0 ? 'laba-neg' : 'laba-pos';
+  }
+  input.addEventListener('input', hitung); modal.addEventListener('input', hitung); hitung();
 })();
 </script>
 

@@ -4,7 +4,7 @@
  * Dipakai supaya database yang sudah terlanjur dipasang versi lama ikut diperbarui
  * tanpa harus Pasang Ulang (data tetap utuh). Hanya dicek sekali per sesi browser.
  */
-const SCHEMA_VERSI = 5;
+const SCHEMA_VERSI = 6;
 
 function schema_migrate(): void
 {
@@ -42,6 +42,15 @@ function schema_migrate(): void
             q('ALTER TABLE order_items ADD modal_satuan INT NOT NULL DEFAULT 0 AFTER harga_satuan');
             q('UPDATE order_items oi JOIN products p ON p.id = oi.product_id SET oi.modal_satuan = p.harga_modal');
         }
+
+        // 6) poin & status member, poin per pesanan, biaya operasional (menu Profit)
+        if (!$kolom('members', 'aktif'))
+            q('ALTER TABLE members ADD aktif TINYINT(1) NOT NULL DEFAULT 1');
+        $baruPoin = !$kolom('members', 'poin');
+        if ($baruPoin) q('ALTER TABLE members ADD poin INT NOT NULL DEFAULT 0');
+        if (!$kolom('orders', 'poin')) q('ALTER TABLE orders ADD poin INT NOT NULL DEFAULT 0');
+        if ($baruPoin) member_hitung_ulang_poin();   // pesanan selesai yang sudah ada ikut dihitung
+        q('CREATE TABLE IF NOT EXISTS expenses (id INT AUTO_INCREMENT PRIMARY KEY, tanggal DATE NOT NULL, kategori VARCHAR(40) NOT NULL, nama VARCHAR(120) NOT NULL, jumlah INT NOT NULL, created_by INT NULL, created_at DATETIME NOT NULL, INDEX idx_tanggal (tanggal), FOREIGN KEY (created_by) REFERENCES employees(id) ON DELETE SET NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
 
         $_SESSION['sw_schema'] = SCHEMA_VERSI;
     } catch (Throwable $ex) {

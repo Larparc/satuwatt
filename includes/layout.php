@@ -130,7 +130,10 @@ function admin_top(string $page, string $title, string $iconName, string $action
         'pesanan'   => ['Display Pesanan Masuk', 'clipboard-list'],
         'riwayat'   => ['Riwayat Pesanan', 'history'],
         'menu'      => ['Data Menu', 'coffee'],
+        'kategori'  => ['Kategori Menu', 'layers'],
         'variasi'   => ['Variasi Produk', 'sliders-horizontal'],
+        'member'    => ['Data Member', 'id-card'],
+        'profit'    => ['Profit & Laba', 'trending-up'],
         'laporan'   => ['Laporan Penjualan', 'chart-column'],
         'karyawan'  => ['Data Karyawan', 'users'],
     ];

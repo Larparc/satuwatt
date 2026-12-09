@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS products (
   nama        VARCHAR(120) NOT NULL,
   deskripsi   VARCHAR(500) NULL,
   harga       INT NOT NULL DEFAULT 0,
+  harga_modal INT NOT NULL DEFAULT 0,   -- modal / HPP per porsi (untuk laporan profit)
   foto        VARCHAR(255) NULL,
   tersedia    TINYINT(1) NOT NULL DEFAULT 1,
   dihapus     TINYINT(1) NOT NULL DEFAULT 0,
@@ -64,6 +65,8 @@ CREATE TABLE IF NOT EXISTS members (
   id         INT AUTO_INCREMENT PRIMARY KEY,
   nama       VARCHAR(100) NOT NULL,
   telepon    VARCHAR(20)  NOT NULL UNIQUE,
+  poin       INT NOT NULL DEFAULT 0,
+  aktif      TINYINT(1) NOT NULL DEFAULT 1,
   created_at DATETIME NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -72,10 +75,12 @@ CREATE TABLE IF NOT EXISTS orders (
   nomor              VARCHAR(30) NOT NULL UNIQUE,
   jenis              ENUM('dine-in','take-away') NOT NULL,
   atas_nama          VARCHAR(80) NOT NULL,
+  email              VARCHAR(120) NULL,
   member_id          INT NULL,
   member_status      ENUM('tanpa','terdaftar','baru') NOT NULL DEFAULT 'tanpa',
   metode             ENUM('tunai','qris') NOT NULL,
   total              INT NOT NULL,
+  poin               INT NOT NULL DEFAULT 0,   -- poin member yang didapat dari pesanan ini (diberikan saat selesai)
   status             ENUM('dibatalkan','menunggu_pembayaran','diproses','selesai') NOT NULL DEFAULT 'menunggu_pembayaran',
   created_at         DATETIME NOT NULL,
   dibayar_at         DATETIME NULL,
@@ -96,6 +101,7 @@ CREATE TABLE IF NOT EXISTS order_items (
   opsi_text    VARCHAR(500) NULL,
   catatan      VARCHAR(255) NULL,
   harga_satuan INT NOT NULL,
+  modal_satuan INT NOT NULL DEFAULT 0,
   qty          INT NOT NULL,
   subtotal     INT NOT NULL,
   FOREIGN KEY (order_id)   REFERENCES orders(id) ON DELETE CASCADE,
@@ -117,4 +123,17 @@ CREATE TABLE IF NOT EXISTS order_status_log (
 CREATE TABLE IF NOT EXISTS order_counter (
   tanggal  CHAR(6) NOT NULL PRIMARY KEY,
   terakhir INT NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Biaya operasional (gaji, sewa, listrik, dll.) untuk menghitung laba bersih di menu Profit.
+CREATE TABLE IF NOT EXISTS expenses (
+  id         INT AUTO_INCREMENT PRIMARY KEY,
+  tanggal    DATE NOT NULL,
+  kategori   VARCHAR(40) NOT NULL,
+  nama       VARCHAR(120) NOT NULL,
+  jumlah     INT NOT NULL,
+  created_by INT NULL,
+  created_at DATETIME NOT NULL,
+  INDEX idx_tanggal (tanggal),
+  FOREIGN KEY (created_by) REFERENCES employees(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

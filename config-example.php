@@ -1,12 +1,5 @@
 <?php
 /**
- * CONTOH KONFIGURASI (aman di-push). Cara pakai di laptop masing-masing:
- *   1) Salin file ini menjadi  config.php  (config.php sengaja TIDAK ikut Git)
- *   2) Sesuaikan DB_* dan, bila perlu, SMTP_* / MAIL_MODE di config.php milikmu sendiri
- *
- * Bila ada pengaturan BARU di file ini, tambahkan juga ke config.php-mu.
- */
-/**
  * ============================================================
  *  KONFIGURASI UTAMA — SISTEM INFORMASI SATUWATT
  *  Semua pengaturan yang sering diubah ada di file ini.
@@ -35,6 +28,7 @@ const SEED_DEMO_ORDERS = true;   // true = isi data pesanan contoh agar Laporan 
 const ORDER_PREFIX     = 'SW';   // contoh nomor pesanan: SW-261111-001
 const MAX_QTY_PER_ITEM = 20;
 const MEMBER_PHONE_REGEX = '/^08\d{8,12}$/';   // format nomor telepon Indonesia
+const POIN_PER_RUPIAH  = 10000;  // 1 poin member untuk setiap kelipatan Rp 10.000 (diberikan saat pesanan SELESAI)
 
 // ---- Notifikasi email pelanggan (saat pesanan diproses & selesai) ----
 // MAIL_MODE: 'log'  = DEMO, email tidak dikirim sungguhan tapi dicatat di storage/email-log.txt (tanpa internet/akun email)
@@ -64,9 +58,10 @@ const PESANAN_TAMPIL_JAM = 12;           // nomor pesanan terakhir tetap tampil 
 const ROLE_LABEL = ['admin' => 'Admin Cafe', 'kasir' => 'Kasir'];
 const PERMISSIONS = [
     // Admin Cafe : kelola data (menu, variasi, karyawan) + laporan. TIDAK menangani pesanan.
-    'admin' => ['dashboard', 'menu', 'variasi', 'karyawan', 'laporan'],
+    'admin' => ['dashboard', 'menu', 'kategori', 'variasi', 'profit', 'member', 'karyawan', 'laporan'],
     // Kasir      : hanya menangani pesanan (display pesanan masuk + riwayat). TIDAK bisa ubah menu.
-    'kasir' => ['dashboard', 'pesanan', 'riwayat'],
+    //            + Data Member (kasir hanya melihat; admin bisa tambah/ubah/hapus)
+    'kasir' => ['dashboard', 'pesanan', 'riwayat', 'member'],
 ];
 
 // ---- Label ----
@@ -84,4 +79,3 @@ const ANIMASI_RINGAN = true;
 
 // Foto contoh: pakai ilustrasi bawaan (assets/img/dummy) bila produk belum punya foto unggahan. false = kembali ke ikon.
 const DUMMY_FOTO = true;
-
