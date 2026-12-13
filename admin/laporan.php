@@ -82,13 +82,13 @@ $namaHari = fn(string $d) => $hariID[(int)date('w', strtotime($d))] . ', ' . tgl
 /**
  * Validasi isian lembar pengesahan.
  *  - kota          : wajib, 2–50 karakter, huruf/spasi/titik/tanda hubung
- *  - tanggal       : wajib, tanggal valid, tidak di masa depan, dan tidak lebih awal dari akhir periode laporan
- *                    (laporan tidak boleh disahkan sebelum periodenya berakhir)
+ *  - tanggal       : wajib, tanggal valid, tidak di masa depan, dan tidak lebih awal dari transaksi terakhir yang
+ *                    tercantum di laporan (data tidak boleh disahkan sebelum terjadi)
  *  - penandatangan : wajib (nama di bawah garis tanda tangan), 3–60 karakter, huruf/spasi/titik/koma/tanda hubung
  *  - jabatan       : wajib, 2–50 karakter
  * @return array [data, daftarError]
  */
-function pengesahan_validasi(array $in, string $hariAkhirPeriode): array
+function pengesahan_validasi(array $in, string $batasMin): array
 {
     $err = [];
     $kota = trim(preg_replace('/\s+/u', ' ', (string)($in['kota'] ?? '')));
@@ -103,7 +103,7 @@ function pengesahan_validasi(array $in, string $hariAkhirPeriode): array
     if ($tgl === '') $err[] = 'Tanggal pengesahan wajib diisi.';
     elseif (!$dt || $dt->format('Y-m-d') !== $tgl) $err[] = 'Tanggal pengesahan tidak valid.';
     elseif ($tgl > date('Y-m-d')) $err[] = 'Tanggal pengesahan tidak boleh lebih dari hari ini.';
-    elseif ($tgl < min($hariAkhirPeriode, date('Y-m-d'))) $err[] = 'Tanggal pengesahan tidak boleh sebelum akhir periode laporan (' . tgl($hariAkhirPeriode, 'd M Y') . ').';
+    elseif ($tgl < $batasMin) $err[] = 'Tanggal pengesahan tidak boleh sebelum ' . tgl($batasMin, 'd M Y') . ' (tanggal transaksi terakhir di laporan ini).';
 
     if ($nama === '') $err[] = 'Nama penandatangan wajib diisi (untuk tanda tangan / pengesahan).';
     elseif (!preg_match('/^\p{L}[\p{L} .,\-\']{2,59}$/u', $nama)) $err[] = 'Nama penandatangan hanya boleh berisi huruf (3–60 karakter).';
@@ -114,11 +114,13 @@ function pengesahan_validasi(array $in, string $hariAkhirPeriode): array
     return [['kota' => $kota, 'tgl' => $tgl, 'nama' => $nama, 'jabatan' => $jab], $err];
 }
 $qs = ['jenis' => $jenis, 'tanggal' => $tanggal, 'dari' => $dari, 'sampai' => $sampai, 'bulan' => $bulan];
-$hariAkhir = date('Y-m-d', $akhir - 86400);
+// batas terawal tanggal pengesahan = tanggal transaksi terakhir di laporan (bila tidak ada transaksi: awal periode), maksimal hari ini
+$batasMin = $transaksi ? substr(max(array_column($transaksi, 'dibayar_at')), 0, 10) : date('Y-m-d', $mulai);
+$batasMin = min($batasMin, date('Y-m-d'));
 $ttd = null;
 $adaTtd = input('kota') !== '' || input('tgl_ttd') !== '' || input('penandatangan') !== '';
 if (input('cetak') === '1' || (in_array(input('ekspor'), ['xlsx', 'csv'], true) && $adaTtd)) {
-    [$ttd, $ttdErr] = pengesahan_validasi($_GET, $hariAkhir);
+    [$ttd, $ttdErr] = pengesahan_validasi($_GET, $batasMin);
     if ($ttdErr) {
         foreach ($ttdErr as $m) flash('error', $m);
         redirect('admin/laporan.php?' . http_build_query($qs + ['pengesahan' => 1, 'kota' => input('kota'), 'tgl_ttd' => input('tgl_ttd'), 'penandatangan' => input('penandatangan'), 'jabatan' => input('jabatan')]));
@@ -195,20 +197,26 @@ if (input('cetak') === '1') {
 <h1>LAPORAN PENJUALAN <?= e(strtoupper(APP_NAME)) ?></h1>
 <p class="sub">Periode: <b><?= e($label) ?></b> (<?= e(ucfirst($jenis)) ?>) &nbsp;•&nbsp; Dicetak <?= e(tgl(date('Y-m-d H:i:s'))) ?> oleh <?= e($e['nama']) ?> &nbsp;•&nbsp; Hanya transaksi yang pembayarannya sudah dikonfirmasi</p>
 
+<?php if ($transaksi): ?>
 <div class="ringkas">
   <div>Total Penjualan Periode<b>Rp <?= $rupN($rekapTot['total']) ?></b></div>
   <div>Total Modal (HPP)<b>Rp <?= $rupN($rekapTot['modal']) ?></b></div>
   <div class="profit">Total Profit Periode<b>Rp <?= $rupN($rekapTot['profit']) ?></b> <small>margin <?= str_replace('.', ',', (string)$margin) ?>%</small></div>
 </div>
+<?php endif; ?>
 
+<?php if (!$transaksi): ?>
+<p class="c" style="margin:18px 0"><b>Tidak ada transaksi terkonfirmasi pada periode ini.</b></p>
+<?php else: ?>
+<?php $rupK = fn($v) => (int)$v !== 0 ? $rupN($v) : ''; /* nilai nol dikosongkan agar cetakan rapi */ ?>
 <h2>1. Laporan penjualan &amp; profit per tanggal</h2>
 <table>
   <thead><tr><th>No</th><th>Tanggal</th><th>Jumlah Transaksi</th><th>Produk Terjual</th><th>Tunai (Rp)</th><th>QRIS (Rp)</th><th>Total Penjualan (Rp)</th><th>Modal / HPP (Rp)</th><th>Profit (Rp)</th></tr></thead>
   <tbody>
-  <?php $no = 0; foreach ($rekap as $d => $r): $no++; ?>
-    <tr class="<?= $r['trx'] ? '' : 'kosong' ?>"><td class="c"><?= $no ?></td><td><?= e($namaHari($d)) ?></td><td class="n"><?= $r['trx'] ?></td><td class="n"><?= $r['qty'] ?></td><td class="n"><?= $rupN($r['tunai']) ?></td><td class="n"><?= $rupN($r['qris']) ?></td><td class="n"><?= $rupN($r['total']) ?></td><td class="n"><?= $rupN($r['modal']) ?></td><td class="n"><?= $rupN($r['profit']) ?></td></tr>
+  <?php $no = 0; foreach ($rekap as $d => $r): if (!$r['trx']) continue; /* hari tanpa transaksi tidak dicetak */ $no++; ?>
+    <tr><td class="c"><?= $no ?></td><td><?= e($namaHari($d)) ?></td><td class="n"><?= $r['trx'] ?></td><td class="n"><?= $r['qty'] ?></td><td class="n"><?= $rupK($r['tunai']) ?></td><td class="n"><?= $rupK($r['qris']) ?></td><td class="n"><?= $rupN($r['total']) ?></td><td class="n"><?= $rupN($r['modal']) ?></td><td class="n"><?= $rupN($r['profit']) ?></td></tr>
   <?php endforeach; ?>
-  <tr class="tot"><td colspan="2" class="c">TOTAL</td><td class="n"><?= $rekapTot['trx'] ?></td><td class="n"><?= $rekapTot['qty'] ?></td><td class="n"><?= $rupN($rekapTot['tunai']) ?></td><td class="n"><?= $rupN($rekapTot['qris']) ?></td><td class="n"><?= $rupN($rekapTot['total']) ?></td><td class="n"><?= $rupN($rekapTot['modal']) ?></td><td class="n"><?= $rupN($rekapTot['profit']) ?></td></tr>
+  <tr class="tot"><td colspan="2" class="c">TOTAL</td><td class="n"><?= $rekapTot['trx'] ?></td><td class="n"><?= $rekapTot['qty'] ?></td><td class="n"><?= $rupK($rekapTot['tunai']) ?></td><td class="n"><?= $rupK($rekapTot['qris']) ?></td><td class="n"><?= $rupN($rekapTot['total']) ?></td><td class="n"><?= $rupN($rekapTot['modal']) ?></td><td class="n"><?= $rupN($rekapTot['profit']) ?></td></tr>
   </tbody>
 </table>
 
@@ -216,24 +224,24 @@ if (input('cetak') === '1') {
 <table>
   <thead><tr><th>Tanggal</th><th>Jam</th><th>No. Pesanan</th><th>Atas Nama</th><th>Jenis</th><th>Member</th><th>Produk</th><th>Jml</th><th>Metode</th><th>Total (Rp)</th></tr></thead>
   <tbody>
-  <?php if (!$transaksi): ?><tr><td colspan="10" class="c">Tidak ada transaksi pada periode ini.</td></tr><?php endif; ?>
   <?php foreach ($transaksi as $o): ?>
     <tr><td class="c"><?= e(tgl(substr($o['dibayar_at'], 0, 10), 'd/m/Y')) ?></td><td class="c"><?= e(substr($o['dibayar_at'], 11, 5)) ?></td><td><?= e($o['nomor']) ?></td><td><?= e($o['atas_nama']) ?></td>
       <td><?= e(ORDER_TYPES[$o['jenis']]) ?></td><td><?= e($o['member_nama'] ?? '-') ?></td><td><?= e($produkTeks($o)) ?></td><td class="n"><?= $qtyOrder($o) ?></td><td class="c"><?= e(PAYMENT_METHODS[$o['metode']]) ?></td><td class="n"><?= $rupN($o['total']) ?></td></tr>
   <?php endforeach; ?>
-  <?php if ($transaksi): ?><tr class="tot"><td colspan="7" class="c">TOTAL</td><td class="n"><?= $rekapTot['qty'] ?></td><td></td><td class="n"><?= $rupN($rekapTot['total']) ?></td></tr><?php endif; ?>
+  <tr class="tot"><td colspan="7" class="c">TOTAL</td><td class="n"><?= $rekapTot['qty'] ?></td><td></td><td class="n"><?= $rupN($rekapTot['total']) ?></td></tr>
   </tbody>
 </table>
 
+<?php if ($produk): ?>
 <h2>3. Produk terjual</h2>
 <table style="max-width:780px">
   <thead><tr><th>No</th><th>Produk</th><th>Terjual</th><th>Penjualan (Rp)</th><th>Modal (Rp)</th><th>Profit (Rp)</th></tr></thead>
   <tbody>
-  <?php if (!$produk): ?><tr><td colspan="6" class="c">Tidak ada data.</td></tr><?php endif; ?>
   <?php foreach ($produk as $i => $r): ?><tr><td class="c"><?= $i + 1 ?></td><td><?= e($r['nama_produk']) ?></td><td class="n"><?= (int)$r['qty'] ?></td><td class="n"><?= $rupN($r['omzet']) ?></td><td class="n"><?= $rupN($r['modal']) ?></td><td class="n"><?= $rupN($r['omzet'] - $r['modal']) ?></td></tr><?php endforeach; ?>
-  <?php if ($produk): ?><tr class="tot"><td colspan="2" class="c">TOTAL</td><td class="n"><?= $terjual ?></td><td class="n"><?= $rupN(array_sum(array_column($produk, 'omzet'))) ?></td><td class="n"><?= $rupN(array_sum(array_column($produk, 'modal'))) ?></td><td class="n"><?= $rupN(array_sum(array_column($produk, 'omzet')) - array_sum(array_column($produk, 'modal'))) ?></td></tr><?php endif; ?>
+  <tr class="tot"><td colspan="2" class="c">TOTAL</td><td class="n"><?= $terjual ?></td><td class="n"><?= $rupN(array_sum(array_column($produk, 'omzet'))) ?></td><td class="n"><?= $rupN(array_sum(array_column($produk, 'modal'))) ?></td><td class="n"><?= $rupN(array_sum(array_column($produk, 'omzet')) - array_sum(array_column($produk, 'modal'))) ?></td></tr>
   </tbody>
 </table>
+<?php endif; ?>
 
 <h2>4. Profit dari penjualan (periode <?= e($label) ?>)</h2>
 <table style="max-width:520px">
@@ -245,6 +253,7 @@ if (input('cetak') === '1') {
   </tbody>
 </table>
 <p class="sub" style="margin-top:4px">Profit = harga jual − modal (HPP) per produk, sesuai modal yang dicatat saat pesanan dibuat.</p>
+<?php endif; /* akhir: ada transaksi */ ?>
 
 <div class="pengesahan">
   <h2>LEMBAR PENGESAHAN</h2>
@@ -356,11 +365,11 @@ admin_top('laporan', 'Laporan Penjualan', 'chart-column',
     <?php foreach ($qs as $k => $v): ?><input type="hidden" name="<?= e($k) ?>" value="<?= e($v) ?>"><?php endforeach; ?>
     <div class="form-grid">
       <div class="field"><label>Kota *</label><input class="input" name="kota" maxlength="50" value="<?= e($vTtd['kota']) ?>" placeholder="Pontianak"></div>
-      <div class="field"><label>Tanggal pengesahan *</label><input class="input" type="date" name="tgl_ttd" value="<?= e($vTtd['tgl']) ?>" min="<?= e(min($hariAkhir, date('Y-m-d'))) ?>" max="<?= date('Y-m-d') ?>"></div>
+      <div class="field"><label>Tanggal pengesahan *</label><input class="input" type="date" name="tgl_ttd" value="<?= e($vTtd['tgl']) ?>" min="<?= e($batasMin) ?>" max="<?= date('Y-m-d') ?>"></div>
       <div class="field"><label>Nama penandatangan *</label><input class="input" name="penandatangan" maxlength="60" value="<?= e($vTtd['nama']) ?>"></div>
       <div class="field"><label>Jabatan *</label><input class="input" name="jabatan" maxlength="50" value="<?= e($vTtd['jab']) ?>"></div>
     </div>
-    <span class="hint">Tanggal tidak boleh sebelum akhir periode laporan dan tidak boleh melewati hari ini. Tanda tangan dibubuhkan di atas nama setelah dicetak.</span>
+    <span class="hint">Tanggal tidak boleh sebelum transaksi terakhir di laporan (<?= e(tgl($batasMin, 'd M Y')) ?>) dan tidak boleh melewati hari ini. Tanda tangan dibubuhkan di atas nama setelah dicetak.</span>
     <div class="modal-actions" style="flex-wrap:wrap">
       <button type="button" class="btn" data-close>Batal</button>
       <?php if (xlsx_tersedia()): ?><button class="btn" name="ekspor" value="xlsx"><?= icon('file-spreadsheet') ?>Unduh Excel</button><?php endif; ?>
@@ -378,7 +387,7 @@ admin_top('laporan', 'Laporan Penjualan', 'chart-column',
     if (!v('kota')) er.push('Kota wajib diisi.'); else if (!/^\p{L}[\p{L} .\-]{1,49}$/u.test(v('kota'))) er.push('Kota hanya boleh berisi huruf. Contoh: Pontianak.');
     if (!v('tgl_ttd')) er.push('Tanggal pengesahan wajib diisi.');
     else if (v('tgl_ttd') > today) er.push('Tanggal pengesahan tidak boleh lebih dari hari ini.');
-    else if (v('tgl_ttd') < min) er.push('Tanggal pengesahan tidak boleh sebelum akhir periode laporan.');
+    else if (v('tgl_ttd') < min) er.push('Tanggal pengesahan tidak boleh sebelum ' + min.split('-').reverse().join('/') + ' (transaksi terakhir di laporan ini).');
     if (!v('penandatangan')) er.push('Nama penandatangan wajib diisi.'); else if (!/^\p{L}[\p{L} .,\-']{2,59}$/u.test(v('penandatangan'))) er.push('Nama penandatangan hanya boleh berisi huruf.');
     if (v('jabatan').length < 2) er.push('Jabatan wajib diisi.');
     if (er.length) { ev.preventDefault(); box.classList.remove('hidden'); box.innerHTML = ''; er.forEach(m => { const d = document.createElement('div'); d.textContent = m; box.appendChild(d); }); return; }

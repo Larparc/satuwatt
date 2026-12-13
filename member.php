@@ -47,7 +47,7 @@ kiosk_top();
         <div class="field"><label for="kode">Nomor HP / 4 angka belakang</label>
           <input class="input" id="kode" name="kode" inputmode="numeric" maxlength="16" placeholder="08xxxxxxxxxx atau 7890" value="<?= e($kode ?? '') ?>" required autofocus autocomplete="off">
           <span class="hint">Pakai <b>nomor HP lengkap</b>, atau cukup <b>4 angka belakang</b> (contoh: 0812-3456-<b>7890</b> → isi 7890).</span></div>
-        <div class="field"><label for="nama">Nama <em class="muted">(wajib jika hanya 4 angka belakang)</em></label>
+        <div class="field"><label for="nama">Nama Anda<em class="muted"></em></label>
           <input class="input" id="nama" name="nama" maxlength="100" value="<?= e($nama) ?>" placeholder="Nama saat mendaftar member"></div>
         <button class="btn btn-primary btn-lg btn-block"><?= icon('check') ?>Selesai</button>
       <?php else: ?>

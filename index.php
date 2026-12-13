@@ -21,7 +21,7 @@ html_head('Beranda', 'kiosk');
       <span class="ring r1"></span><span class="ring r2"></span>
       <img class="logo" data-depth="10" src="<?= e(asset('img/logo.png')) ?>" alt="Logo SatuWATT" width="512" height="512">
     </div>
-    <h1 class="reveal" style="--i:1">Selamat datang di <span class="grad-text"><?= e(APP_NAME) ?></span></h1>
+    <h1 class="reveal" style="--i:1">Selamat datang <span class="grad-text"><?= e(APP_NAME) ?></span></h1>
     <p class="reveal" style="--i:2">Pesan sendiri dari layar ini — pilih cara menikmati pesananmu.</p>
     <form method="post" class="type-grid">
       <?= csrf_field() ?>
