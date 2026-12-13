@@ -18,7 +18,7 @@
 # --- Dump / backup database (bisa berisi data & hash sandi asli). Skema resmi = database/schema.sql ---
 *.sql
 !/database/schema.sql
-
+!/database/satuwatt.sql
 # --- File arsip / paket kiriman ---
 *.zip
 *.rar
@@ -41,3 +41,4 @@
 Thumbs.db
 desktop.ini
 .DS_Store
+!database/struktur.sql
